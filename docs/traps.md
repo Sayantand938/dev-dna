@@ -325,6 +325,62 @@ classes. Don't burn time trying — use the escape hatch.
   the `active:` pressed state show through — press feedback keeps working.
   (Boundary rule: ui-styling.md §5)
 
+### 25. @expo/ui BottomSheet: single snapPoint renders full-height on Android
+- **Symptom:** a bottom sheet with `snapPoints={[400]}` opens at full
+  screen height on Android instead of a partial sheet. iOS behaves
+  correctly (partial height).
+- **Root cause:** the Android implementation (Material3 ModalBottomSheet)
+  maps a single snap point to `skipPartiallyExpanded=true`, which is the
+  full-height state. Two or more snap points are needed to get the
+  partial/expanded distinction.
+- **Fix:** always pass at least two snap points, e.g.
+  `snapPoints={['50%', '90%']}`. The first is the initial presentation
+  height. For content-sized sheets, omit `snapPoints` entirely.
+
+### 26. @expo/ui community components have subpath exports, not a barrel
+- **Symptom:** `import { BottomSheet } from '@expo/ui/community'` fails
+  with "module not found" — the package has no `community` export.
+- **Root cause:** @expo/ui uses subpath exports. Each community component
+  is its own entry point: `@expo/ui/community/bottom-sheet`,
+  `@expo/ui/community/datetime-picker`, `@expo/ui/community/slider`, etc.
+  Check `package.json` → `exports` for the full list.
+- **Fix:** import from the specific subpath:
+  `import { BottomSheet } from '@expo/ui/community/bottom-sheet'`.
+
+### 27. @expo/ui components don't take className — use style props
+- **Symptom:** passing `className` to `BottomSheetView` or other @expo/ui
+  components silently does nothing — no styling is applied.
+- **Root cause:** @expo/ui components are native (SwiftUI/Jetpack
+  Compose) and don't go through the NativeWind cssInterop registry.
+  They accept plain RN `style` props only.
+- **Fix:** use `style={{ ... }}` with colors from `src/theme/colors.ts`.
+  If you need className, register the component in `src/theme/interop.ts`
+  first (but native components often can't be cssInterop'd — use style).
+
+### 28. Adding a required column breaks old sync changesets silently
+- **Symptom:** after adding a `NOT NULL` column (e.g. `subject`), sync
+  imports from older app versions silently skip every note row. No error,
+  no warning — the rows just don't appear.
+- **Root cause:** the sync `isFullRow` check requires every column to be
+  present in the incoming changeset data. Old changesets lack the new
+  column, so rows are classified as "malformed" and skipped.
+- **Fix:** add a `columnDefaults` map to the table's sync spec. Before
+  the `isFullRow` check, fill in any missing columns from the defaults:
+  `columnDefaults: { subject: 'STATIC GK' }`. This lets old changesets
+  import cleanly while new ones carry the full data.
+
+### 29. CLI schema drifts from app schema when migrations are added
+- **Symptom:** the CLI refuses to open the app's database ("schema X is
+  newer than this app supports") or produces wrong results (missing
+  columns in exports, csum=0 on migrated rows).
+- **Root cause:** the CLI has its own copy of the schema and migration
+  chain. When the app adds a migration, the CLI's copy isn't automatically
+  updated. The two schemas diverge silently.
+- **Fix:** treat the CLI schema as a mirror of the app schema. When
+  bumping the app's `SCHEMA_VERSION`, bump the CLI's in the same commit.
+  Better: extract the schema SQL and migrations into a shared module
+  both import. At minimum, add a test that asserts both versions match.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.

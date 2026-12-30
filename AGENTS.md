@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.24 · **Date:** 2026-12-30
+> **Version:** 1.25 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -135,6 +135,17 @@ standard pattern — do not build on top of it.
   build, not just a type check.
 - "It looks right" is not verification. Run the gates.
 
+### 1.6b Use library internals for optimization — don't reimplement
+When a library exposes a state machine, scoring function, or simulation
+(e.g. FSRS scheduling, a game engine, a physics model), implement
+optimization/tuning **on top of** those APIs — replay inputs through the
+library's own functions and measure outputs. Do NOT reimplement the
+algorithm's internals to make them optimizable; you will drift from the
+library's behavior and your optimizer will tune a different model than
+the one actually running. Example: FSRS weight optimization replays
+review histories through `fsrs({ w }).next()` and measures
+`retrievability()` — not a re-derived forgetting curve formula.
+
 ### 1.7 Honest communication
 - State tradeoffs, risks, and uncertainty plainly. No sycophancy.
 - Give opinions when asked — including "this is a hacky patch."
@@ -241,6 +252,11 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
   unregistered components silently ignore `className`.
 - Pin **NativeWind v4 stable**; do not adopt v5 RCs without explicit user
   approval and an SDK-compatibility check.
+- **Prefer bottom sheets over RN Modal** for dialogs, confirmations, and
+  info panels. RN Modal + KeyboardAvoidingView breaks on edge-to-edge
+  Android (trap #20). Use `@expo/ui/community/bottom-sheet` (native
+  SwiftUI/Material3) or an animated bottom-anchored View. Wrap the app
+  root in `KeyboardProvider` from `react-native-keyboard-controller`.
 - **Build custom components** on NativeWind primitives — do not adopt
   pre-styled UI kits (`react-native-reusables`, `react-native-paper`,
   `gluestack`, `native-base`, ...); the project owns its component library
