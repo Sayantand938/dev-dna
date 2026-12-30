@@ -75,6 +75,22 @@ Marionette MCP has two independent lanes:
    its exact bounds or unique text, or you open the wrong project. Related:
    if the user takes the phone over mid-drive (another app in foreground),
    stop driving and hand control back — blind taps can land in their app.
+9. **"The native session is gone (connection lost)" on every call after a
+   successful `native_connect`** — the device-side UIAutomator2 server is
+   stale. Retrying `native_connect` alone does NOT help. Fix:
+   `adb -s <serial> shell am force-stop io.appium.uiautomator2.server
+   io.appium.settings io.appium.uiautomator2.server.test`, then
+   `native_connect` fresh. Verified working.
+10. **Taps silently miss because another app stole the foreground** (e.g. a
+    desktop-mode app activating itself mid-drive). Before concluding the
+    coordinates are wrong, verify:
+    `adb shell dumpsys activity activities | grep topResumedActivity` —
+    it must show the target app (e.g. `host.exp.exponent` for Expo Go).
+11. **ColorOS/Oppo devices block `adb shell screenrecord`** — permission
+    denied writing to `/sdcard` *and* `/data/local/tmp`, so transition
+    videos cannot be captured. Verify visual fixes (e.g. white-flash
+    removal) with logcat probes (e.g. `SystemUI.getBackgroundColorAsync()`)
+    plus screenshots instead.
 
 ## When to use something else
 

@@ -32,6 +32,14 @@ Expo / React Native project.
   transitively-pulled packages), add an npm `overrides` pin in
   `package.json`. Do not normalize `--legacy-peer-deps` — it hides the
   conflict instead of fixing it.
+- **Dark-themed apps must set `backgroundColor` in `app.json`** to the
+  theme's background color. The native root view behind all React views
+  defaults to white (`#ffffff`) and flashes through screen transitions
+  and keyboard open/close (traps.md #33). Pair with
+  `SystemUI.setBackgroundColorAsync()` at module level in the root
+  layout (expo-system-ui) for runtime coverage — Expo Go and later
+  theme changes — and put `backgroundColor` on the root container view,
+  which is transparent by default.
 - **Cloud builds & releases:** EAS — `eas build` (build/sign in the cloud),
   `eas submit` (store submission), `eas update` (over-the-air updates).
   Check current Expo docs for CLI invocation.

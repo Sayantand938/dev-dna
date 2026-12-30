@@ -425,6 +425,54 @@ classes. Don't burn time trying — use the escape hatch.
   verification gate "run on device" exists for exactly this reason —
   never skip it for native dependency changes.
 
+### 33. White flash between screens on a dark-themed app — native root view defaults to white
+- **Symptom:** a brief white flash during native-stack screen transitions
+  (push/pop, modal open/close) on an otherwise fully dark-themed app —
+  even with `contentStyle: { backgroundColor }` on the `<Stack>` and a
+  dark `ThemeProvider`. Also fires on keyboard open/close.
+- **Root cause:** the **native root view background** (behind all React
+  views) defaults to **white `#ffffff`** when `app.json` has no
+  `backgroundColor` key (Expo config docs: "Default is white").
+  `contentStyle` and the navigation theme only color the React layers;
+  during transitions the native window underneath peeks through.
+  `userInterfaceStyle: "dark"` does not change this default.
+- **Fix:** black out all three layers (verified via a
+  `SystemUI.getBackgroundColorAsync()` logcat probe reading `#000000`):
+  1. `app.json` → `"backgroundColor": "<theme bg>"` — applied at
+     startup, works in Expo Go on Android.
+  2. Root layout, **module level** (outside the component):
+     `SystemUI.setBackgroundColorAsync(themeBackground)` from
+     `expo-system-ui` — runtime belt-and-braces, covers Expo Go and
+     later theme changes.
+  3. `backgroundColor` on the root container view (e.g.
+     `GestureHandlerRootView`) — it is transparent by default.
+  (Binding rule: expo-react-native.md §2)
+
+### 34. Bottom-sheet libraries fail silently — sheet never renders, zero errors
+- **Symptom:** `@gorhom/bottom-sheet` `BottomSheetModal`: `present()` is
+  called, the ref is valid, state updates, **no error in logcat** — and
+  the sheet never appears. Stripping to minimal props does not help.
+  Separately, `@expo/ui` community `BottomSheet` accepts
+  `keyboardBehavior` / `keyboardBlurBehavior` props that its docs say
+  are "accepted for API compatibility but do not change behavior" — the
+  sheet slides behind the keyboard.
+- **Root cause:** unverified for @gorhom — suspected Reanimated 4 /
+  Fabric / RN 0.88 / Expo Go SDK 58 interaction. Ruled out while
+  debugging: missing babel plugin (`babel-preset-expo` auto-applies
+  `react-native-worklets/plugin` when the package is installed),
+  React Compiler (disabling changed nothing), provider placement (the
+  internal context hook throws when the provider is missing — it
+  didn't), peer dependencies (satisfied).
+- **Fix:** **timebox library debugging.** When a sheet library fails
+  silently after the obvious causes are ruled out, fall back to plain
+  RN `Modal` + `KeyboardAvoidingView` — verified working on device
+  (centered dialog, input stays fully above the keyboard). Caveat:
+  trap #20 documents KAV-inside-Modal breaking on edge-to-edge
+  SDK 58 for bottom-anchored sheets; a centered dialog with
+  `behavior="height"` verified OK on device, but prefer
+  `react-native-keyboard-controller` for any bottom-anchored input
+  sheet.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
