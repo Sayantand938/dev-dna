@@ -83,6 +83,12 @@ the flow in §3. The full form + `?select=1` contract gives: pick → not found
 - Whatever the visual design: every tab stays reachable, the active state is
   unmistakable, and content clearance is handled by the shared constant —
   not by per-screen magic numbers.
+- **Hide floating bottom UI while the keyboard is open.** A floating tab bar
+  or FAB otherwise sits on top of the keyboard (adjustResize keeps
+  bottom-anchored overlays above it), and custom tab bars don't inherit the
+  navigator's built-in hide-on-keyboard behavior. Track keyboard visibility
+  with a shared `useKeyboardVisible()`-style hook and hide the bar/FAB while
+  typing. (Story: traps.md #13)
 
 ## 6. Anti-patterns (flag and fix, never build on)
 

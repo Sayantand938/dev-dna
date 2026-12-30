@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.7 · **Date:** 2026-12-30
+> **Version:** 1.8 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,8 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.8 — Added trap #13 (floating bottom UI sits on top of the keyboard) +
+>   ux-patterns rule: hide floating tab bar/FAB while keyboard is open.
 > - 1.7 — Added "do not trust training data for SDK APIs" rule + EAS
 >   pointer (generalized from a project AGENTS.md); README now mandates
 >   project AGENTS.md files hold project-specific context only.

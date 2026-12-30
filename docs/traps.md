@@ -131,6 +131,21 @@ here in the same format so the next project never pays twice.
   date-only strings — especially **before** wiring a backend that filters by
   date. (AGENTS.md §2.6)
 
+### 13. Floating bottom UI sits on top of the keyboard
+- **Symptom:** with a floating tab bar or FAB (absolute, bottom-anchored),
+  opening the software keyboard (e.g. typing in a search bar) leaves the bar
+  floating **on top of the keyboard**, covering content.
+- **Root cause:** Android's default `adjustResize` shrinks the window, and
+  bottom-anchored absolute overlays follow the shrunken window's bottom
+  edge — which is now the **top** of the keyboard. Custom tab bars also
+  don't inherit the navigator's built-in hide-on-keyboard behavior (that
+  logic lives in the *default* tab bar component, which a custom `tabBar`
+  prop replaces).
+- **Fix:** track keyboard visibility in a shared hook
+  (`Keyboard.addListener('keyboardDidShow'/'keyboardDidHide')`) and hide
+  floating bottom UI (tab bar, FAB) while the keyboard is open.
+  (ux-patterns.md §5)
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
