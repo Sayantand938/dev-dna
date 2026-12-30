@@ -396,6 +396,35 @@ classes. Don't burn time trying — use the escape hatch.
   Do NOT use `react-native-get-random-values` — it ships native code
   and requires a dev build (not available in Expo Go).
 
+### 31. KeyboardAvoidingView must NOT wrap the root Stack navigator
+- **Symptom:** app crashes at launch (spinner → Expo Go error screen)
+  after adding `KeyboardAvoidingView` from
+  `react-native-keyboard-controller` around the `<Stack>` in the root
+  layout. No JS error in logcat — the native view hierarchy fails.
+- **Root cause:** `KeyboardAvoidingView` (both RN's and
+  keyboard-controller's) is designed to wrap individual screens or
+  input groups, not the entire navigation container. Wrapping `<Stack>`
+  interferes with the navigator's own view management and safe-area
+  handling.
+- **Fix:** put `KeyboardProvider` at the root (it's just a context
+  provider, safe there), but use `KeyboardAvoidingView` only inside
+  individual screens around form content — never around `<Stack>`.
+  For bottom sheets with inputs, let the native sheet handle keyboard
+  avoidance (Material3/SwiftUI sheets do this natively).
+
+### 32. `expo export` passing does NOT catch native module runtime crashes
+- **Symptom:** `expo export` and `typecheck` both pass, but the app
+  crashes on launch on a real device.
+- **Root cause:** bundling only resolves JS imports. Native module
+  availability (is `crypto` polyfilled? is the native module version
+  compatible with Expo Go?) is only verified at runtime on a device.
+  `expo install --check` validates npm version ranges, not whether the
+  user's Expo Go build actually carries the module.
+- **Fix:** after adding any native module, launch on a real device via
+  `adb` and check `logcat | grep ReactNativeJS` for errors. The
+  verification gate "run on device" exists for exactly this reason —
+  never skip it for native dependency changes.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.

@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.26 · **Date:** 2026-12-30
+> **Version:** 1.27 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -188,8 +188,13 @@ review histories through `fsrs({ w }).next()` and measures
 
 ### 2.3 Native modules & SDK preference
 - Prefer official **`expo-*`** packages (`expo-sqlite`, `expo-file-system`,
-  `expo-secure-store`, `expo-image`, `expo-camera`, `expo-haptics`) over
-  community `react-native-*` packages.
+  `expo-secure-store`, `expo-image`, `expo-camera`, `expo-haptics`,
+  `expo-crypto`) over community `react-native-*` packages.
+- **Expo Go compatibility check:** before installing any `react-native-*`
+  package with native code, verify it's bundled in Expo Go for your SDK
+  version. Packages that ship `.podspec`/android native code but aren't in
+  Expo Go require a dev build — flag this to the user before installing.
+  `expo-crypto` works in Expo Go; `react-native-get-random-values` does not.
 - Custom native functionality → generate a **local Expo Module**
   (`npx create-expo-module --local`) with modern Kotlin/Swift — never legacy
   Java/Objective-C NativeModules or manual bridge files.
@@ -255,8 +260,15 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
 - **Prefer bottom sheets over RN Modal** for dialogs, confirmations, and
   info panels. RN Modal + KeyboardAvoidingView breaks on edge-to-edge
   Android (trap #20). Use `@expo/ui/community/bottom-sheet` (native
-  SwiftUI/Material3) or an animated bottom-anchored View. Wrap the app
-  root in `KeyboardProvider` from `react-native-keyboard-controller`.
+  SwiftUI/Material3) or an animated bottom-anchored View. `KeyboardProvider`
+  goes at the root; `KeyboardAvoidingView` only inside individual screens,
+  never around `<Stack>` (trap #31).
+- **Integrate new rendering into existing components, don't create parallel
+  ones.** When adding a capability (e.g. LaTeX math) to content that already
+  has a renderer (e.g. MarkdownText), upgrade the existing component's
+  internals rather than creating a new parallel component. Parallel
+  components fragment the codebase — every screen must choose which one to
+  use, and features diverge. One component, all capabilities.
 - **Build custom components** on NativeWind primitives — do not adopt
   pre-styled UI kits (`react-native-reusables`, `react-native-paper`,
   `gluestack`, `native-base`, ...); the project owns its component library
