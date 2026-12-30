@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.10 · **Date:** 2026-12-30
+> **Version:** 1.11 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,7 +14,14 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
-> - 1.8 — Added trap #13 (floating bottom UI sits on top of the keyboard) +
+> - 1.11 — Added trap #5 (Tailwind `shadow-*` utilities silently produce
+>   broken shadows — use centralized plain-object `boxShadow`/`elevation`
+>   style props instead); renumbered later traps.
+> - 1.10 — Form Save button inline at end of content, not a sticky footer
+>   (ux-patterns + anti-pattern row).
+> - 1.9 — Edit/Delete actions live only under the ⋮ kebab menu
+>   (ux-patterns + anti-pattern row).
+> - 1.8 — Added trap #14 (floating bottom UI sits on top of the keyboard) +
 >   ux-patterns rule: hide floating tab bar/FAB while keyboard is open.
 > - 1.7 — Added "do not trust training data for SDK APIs" rule + EAS
 >   pointer (generalized from a project AGENTS.md); README now mandates

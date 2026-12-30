@@ -51,9 +51,25 @@ here in the same format so the next project never pays twice.
   (never a second `className` attribute); never adopt RCs without an
   explicit SDK-compatibility check.
 
+### 5. Tailwind `shadow-*` utilities silently produce broken shadows
+- **Symptom:** `shadow-md` / `shadow-lg` classNames compile with no errors
+  but render no visible shadow on device (at most a faint color blur);
+  there is no `elevation-*` utility at all.
+- **Root cause:** css-interop 0.2.x's box-shadow parser only extracts
+  `shadowColor` + `shadowRadius` — it drops offset, opacity and spread —
+  and Android ignores legacy `shadow*` props without `elevation`.
+  `elevation` / `boxShadow` are not in its compilable property list, so
+  they cannot be expressed via className either. Verified on
+  NativeWind 4.2.7 + css-interop 0.2.7 + RN 0.88.
+- **Fix:** shadows go through **plain object style props** — RN's
+  `boxShadow` string (New Architecture, RN 0.76+) or `elevation` —
+  centralized in the theme (e.g. `theme/elevation.ts` fed by
+  `tokens.json`, single source of truth) and applied as
+  `style={elevation.card}`. Never reach for `shadow-*` classNames.
+
 ## Navigation
 
-### 5. Theming and navigation state silently break
+### 6. Theming and navigation state silently break
 - **Symptom:** dark theme not applied, navigation state behaves oddly, no
   errors anywhere.
 - **Root cause:** installing `@react-navigation/*` directly alongside
@@ -63,7 +79,7 @@ here in the same format so the next project never pays twice.
   ...) from `expo-router` (its vendored fork); never install the standalone
   package. (AGENTS.md §2.1)
 
-### 6. Content hides behind a floating tab bar; FAB/save button clashes with it
+### 7. Content hides behind a floating tab bar; FAB/save button clashes with it
 - **Symptom:** list bottoms and FABs overlap the tab bar; form save buttons
   collide with it.
 - **Root cause:** floating bars overlay content; per-screen magic padding
@@ -72,14 +88,14 @@ here in the same format so the next project never pays twice.
   everywhere; put forms on the **root stack as modals** so they cover the bar
   naturally — never tab-bar-hiding route lists. (ux-patterns.md §2, §5)
 
-### 7. ScrollView refuses to scroll long content
+### 8. ScrollView refuses to scroll long content
 - **Symptom:** content is cut off at the viewport bottom; scrolling does
   nothing.
 - **Root cause:** `flex: 1` on the content container caps it at viewport
   height.
 - **Fix:** `flexGrow: 1` (not `flex: 1`) on `contentContainerStyle`.
 
-### 8. Modal-over-modal and param-merging navigation hacks
+### 9. Modal-over-modal and param-merging navigation hacks
 - **Symptom:** back button misbehaves, animations inconsistent, parent form
   state lost after picking/creating.
 - **Root cause:** RN `Modal` pickers stacked over navigation screens;
@@ -90,7 +106,7 @@ here in the same format so the next project never pays twice.
 
 ## Build & Toolchain
 
-### 9. `npm install` / `npx expo install` fails with ERESOLVE
+### 10. `npm install` / `npx expo install` fails with ERESOLVE
 - **Symptom:** peer-dependency conflict between SDK-pinned versions and
   transitively-pulled packages; installs fail until bypassed.
 - **Root cause:** a transitive dependency pulls a version incompatible with
@@ -99,7 +115,7 @@ here in the same format so the next project never pays twice.
   conflicting transitive package. Do **not** normalize `--legacy-peer-deps` —
   it hides the conflict instead of fixing it. (AGENTS.md §2.2)
 
-### 10. Native build fails: "Unsupported class file major version"
+### 11. Native build fails: "Unsupported class file major version"
 - **Symptom:** `npx expo run:android` fails with a class-file version error
   (e.g. major version 71) — the installed JDK is too new for the Gradle
   wrapper.
@@ -108,7 +124,7 @@ here in the same format so the next project never pays twice.
   runs — saying so explicitly, never claiming a native change works without
   a dev-client rebuild. (AGENTS.md §2.5)
 
-### 11. Metro connection issues
+### 12. Metro connection issues
 - **Symptom:** `--tunnel` demands an Expo account login; the default port is
   already in use; repeated red "No apps connected" lines in the terminal.
 - **Fix:** use `--lan` + `adb reverse tcp:<port> tcp:<port>`, then open
@@ -118,7 +134,7 @@ here in the same format so the next project never pays twice.
 
 ## Data & Dates
 
-### 12. Dates shift by one day in non-UTC timezones
+### 13. Dates shift by one day in non-UTC timezones
 - **Symptom:** a date that displayed correctly becomes "yesterday" the moment
   date-only comparisons appear (search, filters, backend queries). In IST
   (UTC+5:30), local midnight is 18:30 UTC of the **previous** day.
@@ -131,7 +147,7 @@ here in the same format so the next project never pays twice.
   date-only strings — especially **before** wiring a backend that filters by
   date. (AGENTS.md §2.6)
 
-### 13. Floating bottom UI sits on top of the keyboard
+### 14. Floating bottom UI sits on top of the keyboard
 - **Symptom:** with a floating tab bar or FAB (absolute, bottom-anchored),
   opening the software keyboard (e.g. typing in a search bar) leaves the bar
   floating **on top of the keyboard**, covering content.
