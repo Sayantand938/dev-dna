@@ -1,163 +1,137 @@
-# UI Styling — Tailwind-classFirst with NativeWind
+# UI Styling — Flutter Native
 
 Companion to `AGENTS.md` Section 3. Binding rules for styling in any
-Expo / React Native project.
+Flutter project.
 
 ---
 
-## 1. Why className over StyleSheet
+## 1. Flutter's styling system
 
-Tailwind-style `className` utilities are dramatically better for designing UI
-with AI agents than standard React Native `StyleSheet` objects:
+Flutter doesn't use CSS or className utilities. Styling is done through:
 
-- AI models are heavily trained on web Tailwind CSS — they write className
-  strings faster and make fewer layout mistakes.
-- Design systems copy-paste directly from web React prototypes into Expo.
-- Spacing and color consistency is enforced by the Tailwind config, not by
-  agent discipline across hundreds of style objects.
+- **`ThemeData`** — app-wide colors, text themes, component themes
+- **`BoxDecoration`** — container backgrounds, borders, shadows, gradients
+- **`TextStyle`** — font family, size, weight, color, decoration
+- **`EdgeInsets`** — padding and margin
+- **Widget composition** — `Padding`, `Container`, `SizedBox`, `Flexible`
 
-Pure `StyleSheet` avoids extra dependencies, but agents burn more tokens
-writing separate style objects at the bottom of every file and struggle to
-keep spacing and colors consistent across screens.
+There is no className system. Flutter's widget composition IS the styling
+system. This is a feature, not a limitation — it's type-safe, toolable, and
+hot-reloadable.
 
-## 2. NativeWind vs Uniwind
+## 2. Design tokens — single source of truth
 
-| Feature | NativeWind (v4) | Uniwind (by Unistyles team) |
-|---|---|---|
-| AI familiarity | Highest — huge training footprint; Expo has official Tailwind setup skills | High — identical Tailwind v4 className syntax, newer |
-| Component ecosystem | Mature docs & tooling. UI kits exist but are **not adopted** — components are custom-built (see §8) | Growing |
-| Performance | CssInterop wrapper around RN views; can feel heavier on very large lists | Build-time style computation, zero component wrapping; faster runtime theme switching |
-| Theming & dark mode | `vars()` in JS or CSS variables | Native Tailwind v4 `@theme` and `@variant` blocks in global.css |
-| Licensing | 100% free & open source | Free MIT core (JS engine), paid Pro tier for C++ Nitro engine |
-
-**Default pick: NativeWind v4 stable.** Smoothest, lowest-friction AI
-workflow — Expo's official Tailwind setup skills and docs assume
-NativeWind, so agents hit fewer configuration bugs. Consider Uniwind only if
-you specifically need Tailwind v4 CSS theming (`@variant` blocks) or faster
-dynamic theme switching. Both use the same className strings, so UI code is
-portable between them.
-
-**Version pinning:** use NativeWind **v4 stable** (e.g. `4.2.x`). v5 is
-release-candidate only — do not adopt RCs without explicit user approval and
-an SDK-compatibility check against the project's Expo SDK.
-
-## 3. Setup checklist (NativeWind v4)
-
-1. Install: `npx expo install nativewind react-native-worklets` and
-   `npm i -D tailwindcss@^3.4` (v4 pairs with Tailwind v3; `react-native-worklets`
-   is required alongside Reanimated 4).
-2. `tailwind.config.js` — content globs cover `src/**/*.{js,jsx,ts,tsx}`,
-   `presets: [require('nativewind/preset')]`, theme tokens mapped under
-   `theme.extend` (see §4).
-3. `babel.config.js` — `jsxImportSource: 'nativewind'` and the
-   `nativewind/babel` preset.
-4. `metro.config.js` — wrap with `withNativeWind(config, { input: './global.css' })`.
-5. `global.css` — `@tailwind base; @tailwind components; @tailwind utilities;`
-   imported once from the root layout.
-6. `nativewind-env.d.ts` — `/// <reference types="nativewind/types" />` plus
-   `declare module '*.css';` so TypeScript accepts the side-effect CSS import.
-7. Verify with a real bundle build (`expo export`) — a type check alone does
-   not prove classes compile.
-
-## 4. Design tokens — single source of truth
-
-Colors, spacing, radii, and font sizes must exist in **exactly one place**,
-shared by both consumers:
+Colors, spacing, radii, and font sizes must exist in **exactly one place**:
 
 ```
-tokens.json ──▶ tailwind.config.js   (build-time: bg-surface, p-md, rounded-lg...)
-            └─▶ theme/colors.ts      (runtime: typed re-export for inline styles,
-                                       icon color props, animated values)
+lib/
+├── app_colors.dart      ← all color constants
+├── app_theme.dart       ← ThemeData built from AppColors
+├── app_spacing.dart     ← padding/margin constants (optional)
+└── app_text.dart        ← TextStyle constants (optional)
 ```
 
-- `tailwind.config.js` maps token keys to class names (kebab-case keys for
-  multi-word tokens: `surfaceElevated` → `surface-elevated` → `bg-surface-elevated`).
-- `colors.ts` re-exports the same JSON with types, so inline styles and icon
-  `color` props read from the identical values.
-- **Never** maintain a second, hand-copied palette in the Tailwind config —
-  the two will drift.
+- `AppColors` holds every color as a `static const Color`.
+- `AppTheme` builds `ThemeData` from `AppColors` — both light and dark.
+- Widgets read colors via `AppColors.xxx` or `Theme.of(context).colorScheme.xxx`.
+- **Never** hardcode `Color(0xFF...)` inline in widget build methods.
 
-## 5. Conventions — what goes in className vs inline style
+Example:
+```dart
+// app_colors.dart
+abstract final class AppColors {
+  static const Color oledBlack = Color(0xFF000000);
+  static const Color surfaceCard = Color(0xFF1A1A1A);
+  static const Color statNew = Colors.blue;
+  // ... all colors here
+}
 
-| Goes in `className` | Stays in inline `style` / props |
-|---|---|
-| All static layout: flex, padding, margin, gap, borders, radii, background & text colors from tokens, font sizes/weights, text transforms | — (pressed feedback goes in `className` as `active:` variants, see §7) |
-| Static arbitrary values: `rounded-[25%]`, `w-[52px]`, `tracking-[-0.5px]` | Animated values (`Animated.View` interpolations) |
-| Text decoration: `line-through`, `underline` — **confirmed working** via className on `<Text>` (device-verified, NativeWind 4.2 / css-interop 0.2) | |
-| Conditional static variants via ternary of full class strings | Per-record dynamic colors (e.g. `customer.color + '20'`) |
-| `contentContainerClassName` for ScrollView/FlatList content | Layout constants shared with JS logic (e.g. a `TAB_BAR_CLEARANCE` export) — **plain object style only, never a function** |
-| | Platform-specific shadows (`Platform.select`) and icon `color` props |
-| | **Shadows** — css-interop cannot compile them (drops offset/opacity; `elevation`/`boxShadow` not compilable at all). Plain object `style` with RN's `boxShadow` string, values from `tokens.json` (traps.md #5) |
-| | **Gradients** — impossible via className (RN platform ceiling, not a bug). Native component (`expo-linear-gradient`) inside a shared wrapper component (traps.md #15) |
+// In a widget:
+Container(
+  decoration: BoxDecoration(
+    color: AppColors.surfaceCard,  // ✅ token reference
+    borderRadius: BorderRadius.circular(16),
+  ),
+)
 
-Rationale: classes are compile-time static; anything that changes at runtime
-or comes from data must stay in JS. Plain-object inline styles merge with
-(and win over) classes — but see §7 for the function-style trap.
-
-**The className boundary (mental model):** css-interop compiles classes
-into RN style props — only what exists as an RN style prop is expressible.
-className = layout, spacing, typography, flat colors (the 95%). Plain
-object styles + tokens = shadows and dynamic values. Native components =
-gradients, blur, camera, exotic visuals. Reanimated = animations. When a
-class silently does nothing, check traps.md before assuming your syntax
-is wrong.
-
-## 6. Third-party components — cssInterop registration
-
-NativeWind v4 only auto-processes `className` on **React Native core**
-components. Third-party components (e.g. `SafeAreaView` from
-`react-native-safe-area-context`, `BlurView` from `expo-blur`) **silently
-ignore** `className` unless registered. This fails at *runtime*, not at build
-time — bundle builds and type checks both pass.
-
-Register them once, for side effects, imported by the root layout:
-
-```ts
-// theme/interop.ts
-import { cssInterop } from 'nativewind';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { BlurView } from 'expo-blur';
-
-cssInterop(SafeAreaView, { className: 'style' });
-cssInterop(BlurView, { className: 'style' });
+// NOT:
+Container(
+  decoration: BoxDecoration(
+    color: Color(0xFF1A1A1A),  // ❌ hardcoded hex
+  ),
+)
 ```
 
-**Rule:** any new third-party component that receives a `className` must be
-added to this registry in the same PR. After styling-system changes, verify
-visually on a device — silent failures are invisible to `tsc` and `expo export`.
+## 3. Dark mode
 
-## 7. Known gotchas (v4.2.x)
+- Define both light and dark `ThemeData` in `AppTheme`.
+- Use `Theme.of(context).brightness` or `Theme.of(context).colorScheme` to
+  read the correct colors at build time.
+- Never hardcode light/dark colors in widgets — let the theme handle it.
+- For OLED dark mode, set `scaffoldBackgroundColor: Colors.black` and use
+  near-black surface colors (`#0A0A0A`, `#1A1A1A`) for cards.
 
-Quick list — full stories with root causes: [traps.md](traps.md) #1–5, #15.
+## 4. Custom components — no UI kits
 
-- **Shadow utilities (`shadow-*`) silently produce broken shadows** — the parser keeps only color+radius and drops offset/opacity; `elevation`/`boxShadow` are not compilable properties. Use plain object `boxShadow` style props with values from tokens. (traps.md #5)
-- **Gradient classes compile to nothing** — RN platform ceiling, not a css-interop bug; no engine can fix it. Use `expo-linear-gradient` in a shared component. (traps.md #15)
+Projects following these docs **design their own component library** on top
+of Flutter primitives (`Container`, `Text`, `InkWell`, `Padding`). Do **not**
+adopt pre-styled UI kits — the project owns its component library and design
+language.
 
-- `ImageBackground` deprecation warning on newer RN — harmless; prefer `expo-image`.
-- rem-string `borderRadius` bug fixed in 4.2.7 — stay on ≥ 4.2.7; pin v4 stable, never RCs without an SDK check.
-- Duplicate `className` JSX attribute = syntax error — use `contentContainerClassName` for scroll content.
-- `TS2882` side-effect CSS import error — add `declare module '*.css';` to `nativewind-env.d.ts`.
-- **Function-valued `style` props are silently dropped when `className` is present** — breaks positions and pressed states with no build/type error. Fix pattern: `active:` variants for pressed feedback, plain object styles for dynamic constants, className ternaries for conditional states. Never write `style={({ pressed }) => ...}` alongside `className`. (Story + source-level root cause: [traps.md #1](traps.md).)
-
-## 8. Custom components — no shadcn-style UI kits
-
-Projects following these docs **design their own component library** on top of
-NativeWind primitives (`View`, `Text`, `Pressable` + `className`). Do **not**
-adopt pre-styled UI kits — `react-native-reusables` (shadcn port),
-`react-native-paper`, `gluestack`, `native-base`, or similar:
-
-- Kit components carry someone else's design language — overriding them
-  fights the kit instead of expressing the project's own design tokens.
-- Custom components keep the file-and-widget hygiene rules enforceable: one
-  widget per file, tokens centralized, styling fully owned by the project.
 - When a pattern repeats (buttons, inputs, cards, badges, search bars),
-  extract it as a **project-owned** component in `components/` — styled from
-  the project's tokens, never from a kit's defaults.
-- Primitives live in `components/ui/` with clean **`variant`/`size` props**
-  (`AppButton`, `AppCard`, `AppText`, `AppInput`, `AppBadge`) — never repeat
-  long class strings across screens.
-- **Read the project's design language doc (e.g. `DESIGN.md`) and tokens
-  before creating or changing UI.**
-- **Colors only via token classes** — raw hex is banned everywhere,
-  including inside arbitrary values (`bg-[#4CA77A]`). One-off non-color
-  arbitrary values (`rounded-[25%]`, `w-[52px]`) are acceptable.
+  extract it as a **project-owned** widget in `lib/widgets/` or
+  `lib/components/`.
+- Primitives get clean **`variant`/`size` props** — never repeat long
+  decoration chains across screens.
+- **Read the project's design language doc and tokens before creating UI.**
+
+Example primitive:
+```dart
+class AppCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final double? radius;
+
+  const AppCard({super.key, required this.child, this.padding, this.radius});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(radius ?? 16),
+        boxShadow: [AppShadows.card],  // centralized shadow
+      ),
+      child: child,
+    );
+  }
+}
+```
+
+## 5. Shadows & gradients
+
+- **Shadows:** use `BoxShadow` in `BoxDecoration.boxShadow`. Centralize
+  shadow definitions as constants (e.g. `AppShadows.card`, `AppShadows.fab`).
+- **Gradients:** use `LinearGradient` / `RadialGradient` in
+  `BoxDecoration.gradient`. Centralize gradient color stops in `AppColors`.
+- Both are first-class in Flutter — no platform ceiling like RN.
+
+## 6. Typography
+
+- Define text styles in `AppTheme.textTheme` or as `AppText` constants.
+- Use `Theme.of(context).textTheme.headlineSmall` etc. for semantic styles.
+- For custom fonts: bundle TTFs in `pubspec.yaml`, one file per weight.
+  Reference via `fontFamily` — **not** `fontWeight` (Flutter maps weights
+  to separate font files, unlike RN where `fontWeight` is silently ignored
+  for custom fonts).
+
+## 7. Anti-patterns
+
+| Anti-pattern | Standard replacement |
+|---|---|
+| Hardcoded `Color(0xFF...)` in build methods | `AppColors.xxx` token reference |
+| Long `BoxDecoration` chains inline | Extract `AppCard` / `AppButton` widget |
+| `fontWeight` for custom font weights | Separate TTF per weight, reference via `fontFamily` |
+| Per-screen magic padding numbers | `AppSpacing` constants |
+| Light/dark colors hardcoded in widgets | `Theme.of(context)` / `AppTheme` |

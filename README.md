@@ -3,9 +3,8 @@
 Global software-engineering and design guardrails for AI coding agents —
 reusable across **every** project, not tied to any single app.
 
-> **Stack focus:** Expo / React Native / TypeScript for the mobile-specific
-> docs. The universal engineering rules in `AGENTS.md` Section 1 apply to any
-> project, any stack.
+> **Stack focus:** Flutter / Dart for the mobile-specific docs. The universal
+> engineering rules in `AGENTS.md` Section 1 apply to any project, any stack.
 
 ---
 
@@ -38,12 +37,13 @@ stay discoverable inside the repo.
 
 | File | What it covers |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | **Master guardrails.** Universal engineering rules, Expo/RN rules, UI styling rules, navigation & state patterns, data-layer pattern, verification gates, agent workflow. Start here. |
-| [`docs/traps.md`](docs/traps.md) | **Read before debugging.** Traps actually encountered and their verified fixes — silent styling failures, navigation context duplicates, build/toolchain issues, date shifts. Add new traps here when fixed. |
-| [`docs/expo-react-native.md`](docs/expo-react-native.md) | Detailed Expo & React Native architecture rules: Expo Router, CNG, native modules, `'use dom'`, modern SDK APIs, date/timezone safety, library stack, layout & accessibility, performance. |
-| [`docs/ui-styling.md`](docs/ui-styling.md) | Tailwind-classFirst styling with NativeWind: why className over StyleSheet, NativeWind vs Uniwind, setup, design-token single-source pattern, third-party component registration. |
-| [`docs/ux-patterns.md`](docs/ux-patterns.md) | Standard UX flows and navigation patterns: list → detail → form, pickers as real screens, root-stack modals, anti-patterns to avoid. |
-| [`docs/data-layer.md`](docs/data-layer.md) | Frontend/backend decoupling: async repository interfaces, Zustand store layout, swapping in persistent storage (Supabase / SQLite) later. |
+| [`AGENTS.md`](AGENTS.md) | **Master guardrails.** Universal engineering rules, Flutter rules, UI styling rules, navigation & state patterns, data-layer pattern, verification gates, agent workflow. Start here. |
+| [`docs/traps.md`](docs/traps.md) | **Read before debugging.** Traps actually encountered and their verified fixes — async races, date shifts, hot reload staleness, shell pitfalls. Add new traps here when fixed. |
+| [`docs/flutter.md`](docs/flutter.md) | Detailed Flutter architecture rules: navigation, platform channels, state management, performance, date/timezone safety, library stack, layout & accessibility. |
+| [`docs/ui-styling.md`](docs/ui-styling.md) | Flutter-native styling: ThemeData, design tokens, custom components, dark mode, shadows & gradients, typography. |
+| [`docs/ux-patterns.md`](docs/ux-patterns.md) | Standard UX flows and navigation patterns: list → detail → form, pickers as real screens, anti-patterns to avoid. |
+| [`docs/data-layer.md`](docs/data-layer.md) | Frontend/backend decoupling: async repository interfaces, Provider/Riverpod state layout, swapping in persistent storage later. |
+| [`docs/device-automation.md`](docs/device-automation.md) | Driving a running Flutter app on a real device from an agent session — Marionette MCP Flutter lane. |
 | [`templates/specs.template.md`](templates/specs.template.md) | Client-facing spec-sheet template: feature checklist with status legend and a client review checklist. |
 | [`templates/guidelines.template.md`](templates/guidelines.template.md) | Project dev-guidelines template that points back at these global docs. |
 

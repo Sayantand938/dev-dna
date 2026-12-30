@@ -1,0 +1,107 @@
+# Flutter Architecture Rules
+
+Detailed companion to `AGENTS.md` Section 2. These rules are binding for any
+Flutter / Dart project.
+
+---
+
+## 1. Navigation
+
+- Use **go_router** for declarative, URL-based routing. Use Navigator 2.0
+  (pages API) for complex flows that need fine-grained control.
+- Define route names as constants in a single file — never scatter raw
+  strings across the codebase.
+- Pass only serializable primitive params (`String`, `int`, `bool`) via
+  route parameters or query parameters. Store complex state in
+  Provider/Riverpod.
+- Use typed route generation if available (go_router's `TypedGoRoute`).
+
+## 2. Platform Channels & Native Code
+
+- Prefer pure-Dart packages over platform-channel packages when possible —
+  they work on every platform Flutter supports without extra configuration.
+- When native code is needed (camera, sensors, platform-specific APIs):
+  - Use **Platform Channels** (`MethodChannel`, `EventChannel`) for
+    request/response and streaming communication.
+  - Use **FFI** (`dart:ffi`) for high-performance C/C++ interop.
+  - Use **PNativeView** / platform views only when a native UI component
+    must be embedded.
+- Never manually edit `android/` or `ios/` directories unless the project
+  explicitly manages them (i.e., not using `flutter create` defaults).
+- For Flutter plugins with native code, verify they support your target
+  platforms (Android, iOS, Linux, Windows, macOS, Web) before installing.
+
+## 3. State Management
+
+- **Provider** (`package:provider`) for simple app state — theme, user
+  session, feature flags.
+- **Riverpod** (`package:flutter_riverpod`) for complex, testable state —
+  data fetching, form drafts, multi-step flows. Riverpod's compile-time
+  safety and provider composition are worth the learning curve.
+- **Never put business logic in widgets.** Use controllers, services, or
+  repository classes. Widgets render state; they don't compute it.
+- **`setState` is for local, ephemeral widget state only** — animation
+  controllers, text field focus, tab indices. Anything shared or persistent
+  goes in Provider/Riverpod.
+
+## 4. Performance & Verification
+
+- Use `ListView.builder` or `SliverList` with `SliverChildBuilderDelegate`
+  for large lists — never `ListView(children: [...])` which builds all
+  children eagerly.
+- Use `const` constructors everywhere possible — const widgets are
+  canonicalized and skip rebuilds entirely.
+- Keep `build()` methods pure — no side effects, no network calls, no heavy
+  computation. Move work to `initState`, controllers, or services.
+- Use `RepaintBoundary` around expensive-to-paint subtrees that change
+  independently.
+- After adding native dependencies, do a real build
+  (`flutter build apk` / `flutter build linux` / etc.) — do not assume
+  `flutter run` picks up native changes without a full rebuild.
+- Profile with Flutter DevTools before optimizing — measure, don't guess.
+
+## 5. Modern APIs & Date Safety
+
+- **Date & timezone safety:** never extract local calendar dates with
+  `DateTime.now().toIso8601String().substring(0, 10)` — it shifts the day
+  in non-UTC timezones (e.g. IST, UTC+5:30: local midnight is 18:30 UTC
+  the previous day). Use local-date helpers or build `YYYY-MM-DD` from
+  local getters (`DateTime.now().year`, `.month`, `.day`).
+- For all-day entities (appointments, birthdays, due dates), prefer local
+  date-only strings (`YYYY-MM-DD`) over UTC instants — a UTC instant of
+  "local midnight" breaks any date-only comparison in positive-offset
+  timezones.
+- Store timestamps as UTC `DateTime`; store calendar dates as local
+  `YYYY-MM-DD` strings. Display formatting (`DateFormat` from `intl`) is
+  safe; the danger is only in *deriving* calendar dates from UTC.
+
+## 6. Recommended Library Stack
+
+Battle-tested defaults:
+
+| Need | Default | Caveats |
+|---|---|---|
+| State management | `provider` (simple) / `flutter_riverpod` (complex) | Avoid setState for shared state |
+| Local database | `drift` (SQLite) | Type-safe, reactive, migration support |
+| Key-value storage | `shared_preferences` | Simple settings/flags only, never heavy data |
+| Navigation | `go_router` | Declarative, URL-based, deep-link ready |
+| HTTP client | `dio` | Interceptors, cancellation, formatting |
+| JSON serialization | `json_annotation` + `build_runner` | Code-generated, type-safe |
+| Fonts | Bundled TTFs via `pubspec.yaml` | One file per weight; use `fontFamily` not `fontWeight` |
+| Icons | `Material Icons` (built-in) | Or bundled SVG via `flutter_svg` |
+| Date formatting | `intl` | `DateFormat` for display, local-date helpers for storage |
+
+## 7. Mobile Layout, Touch & Accessibility Guardrails
+
+- **Safe areas:** wrap screen bodies in `SafeArea` so content never overlaps
+  status bars, camera cutouts, or gesture navigation bars.
+- **Keyboard avoidance:** `Scaffold.resizeToAvoidBottomInset: true` (default)
+  handles most cases. For complex forms, wrap in `SingleChildScrollView` with
+  bottom padding equal to `MediaQuery.viewInsetsOf(context).bottom`.
+- **Flexible layouts:** never hardcode fixed pixel heights on containers
+  holding dynamic text. Use `Expanded`, `Flexible`, `IntrinsicHeight`, and
+  padding so layouts adapt. Fixed sizes are fine for icons and avatars.
+- **Touch targets:** every interactive element gets at least a 48×48dp touch
+  area. Use `InkWell` or `GestureDetector` with visual pressed feedback.
+- **Semantics:** provide `Semantics` labels for screen readers on icon-only
+  buttons and custom widgets.

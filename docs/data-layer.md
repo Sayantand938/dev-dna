@@ -1,34 +1,35 @@
 # Data Layer — Frontend/Backend Decoupling
 
 Companion to `AGENTS.md` Section 5. The goal: build the entire app against
-in-memory data now, and swap in persistent storage (Supabase, local SQLite,
-or anything else) later by changing **one wiring line** — zero screen changes.
+in-memory or local data now, and swap in persistent storage (REST API,
+local SQLite, or anything else) later by changing **one wiring line** —
+zero screen changes.
 
 ---
 
 ## 1. Architecture
 
 ```
-Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──▶ implementation
+Screens ──▶ Provider/Riverpod ──▶ repository interfaces ──▶ implementation
                                             ├── InMemory (dev/default)
-                                            ├── Supabase      (swap-in)
-                                            └── SQLite        (swap-in)
+                                            ├── Drift/SQLite  (local)
+                                            └── REST/GraphQL  (remote)
 ```
 
-- **Screens** call store hooks only. They never import a repository or any
-  storage/network implementation.
-- **One store file per data domain** may import the repository — these are
-  the wiring lines. A small app might have one (`appData.ts`); a larger app
-  splits by domain (`note-store.ts`, `review-store.ts`, `settings-store.ts`,
-  etc.). Screens use `useXStore.getState().method()` for async actions.
+- **Screens** call provider/state notifiers only. They never import a
+  repository or any storage/network implementation.
+- **One state file per data domain** may import the repository — these are
+  the wiring lines. A small app might have one (`app_state.dart`); a larger
+  app splits by domain (`note_state.dart`, `review_state.dart`,
+  `settings_state.dart`, etc.).
 - **Repository interfaces** define the contract; implementations are
   interchangeable.
 
 ## 2. Repository interface rules
 
-- All methods are **async** and return domain entities — even the in-memory
-  implementation. UI code already `await`s everything, so a real backend
-  drops in without changing call sites.
+- All methods are **async** (`Future<T>`) and return domain entities — even
+  the in-memory implementation. UI code already `await`s everything, so a
+  real backend drops in without changing call sites.
 - Method shapes mirror real DB calls (`list`, `getById`, `create`, `update`,
   `delete`, plus domain-specific queries) — not UI-shaped helpers.
 - **Create methods return the created entity** so callers can use the new
@@ -36,31 +37,54 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
 - **Domain types are storage-agnostic.** Backend-owned fields (`id`,
   counters, status, timestamps) are assigned by the backend/implementation,
   never by the UI.
-- Errors are thrown by implementations; the store/UI surfaces them
+- Errors are thrown by implementations; the state layer/UI surfaces them
   consistently (one error-handling path, not per-screen try/catch sprawl).
 
-## 3. Store layout (Zustand)
+## 3. State layout (Provider/Riverpod)
 
-Keep two kinds of state in two kinds of stores:
+Keep two kinds of state in two kinds of notifiers:
 
-| Store | Holds | Example |
+| Notifier | Holds | Example |
 |---|---|---|
-| **Server-state store** | Entities fetched/mutated through the repository; the only file that imports it | `useAppData` — customers, consultants, appointments, shop |
-| **Draft store** | In-progress form state for multi-step flows (see ux-patterns §3) | `useAppointmentDraft` — date, selected ids, notes |
+| **Data notifier** | Entities fetched/mutated through the repository; the only file that imports it | `DeckNotifier` — decks, notes, cards |
+| **Draft notifier** | In-progress form state for multi-step flows (see ux-patterns §3) | `NoteDraftNotifier` — question, options, answer |
 
-- The root layout owns the initial `load()` and renders a loading gate until
+- The root widget owns the initial `load()` and renders a loading gate until
   it resolves — screens never render against half-loaded state.
-- Draft stores are initialized **before** navigating to the form and cleared
-  on submit/cancel.
+- Draft notifiers are initialized **before** navigating to the form and
+  cleared on submit/cancel.
+
+### With Provider:
+```dart
+class DeckNotifier extends ChangeNotifier {
+  final DeckRepository _repo;
+  List<Deck> _decks = [];
+  List<Deck> get decks => _decks;
+
+  DeckNotifier(this._repo);
+
+  Future<void> load() async {
+    _decks = await _repo.listDecks();
+    notifyListeners();
+  }
+}
+```
+
+### With Riverpod:
+```dart
+final deckNotifierProvider = StateNotifierProvider<DeckNotifier, List<Deck>>((ref) {
+  return DeckNotifier(ref.watch(deckRepositoryProvider));
+});
+```
 
 ## 4. Swapping in a real backend
 
 1. Implement the repository interface against the new backend
-   (`SupabaseRepository`, `SqliteRepository`).
-2. Edit the one wiring line in the server-state store.
-3. Run the verification gates — no screen or component changes should be
-   needed. If any are, the interface leaked implementation detail; fix the
-   interface, not the screens.
+   (`RestRepository`, `DriftRepository`).
+2. Edit the one wiring line in the data notifier's provider/constructor.
+3. Run the verification gates — no screen or component changes should
+   be needed. If any are, the interface leaked implementation detail; fix
+   the interface, not the screens.
 
 ## 5. Seed / demo data
 
