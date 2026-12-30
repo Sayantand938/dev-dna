@@ -2,7 +2,7 @@
 
 > Copy this file to `docs/guidelines.md` in a new project, fill in the
 > placeholders, and delete the sections that don't apply. The global rules
-> live in the [app-dev-docs](https://github.com/Sayantand938/app-dev-docs)
+> live in the [dev-dna](https://github.com/Sayantand938/dev-dna)
 > repo — this file only records project-specific decisions and pointers.
 
 ---
@@ -12,11 +12,11 @@
 This project follows the global agent guardrails:
 
 - **Master guardrails:** `AGENTS.md` at the project root (copied from
-  [app-dev-docs](https://github.com/Sayantand938/app-dev-docs/blob/main/AGENTS.md))
-- **Expo & RN architecture:** [docs/expo-react-native.md](https://github.com/Sayantand938/app-dev-docs/blob/main/docs/expo-react-native.md)
-- **UI styling (NativeWind):** [docs/ui-styling.md](https://github.com/Sayantand938/app-dev-docs/blob/main/docs/ui-styling.md)
-- **UX & navigation patterns:** [docs/ux-patterns.md](https://github.com/Sayantand938/app-dev-docs/blob/main/docs/ux-patterns.md)
-- **Data layer:** [docs/data-layer.md](https://github.com/Sayantand938/app-dev-docs/blob/main/docs/data-layer.md)
+  [dev-dna](https://github.com/Sayantand938/dev-dna/blob/main/AGENTS.md))
+- **Expo & RN architecture:** [docs/expo-react-native.md](https://github.com/Sayantand938/dev-dna/blob/main/docs/expo-react-native.md)
+- **UI styling (NativeWind):** [docs/ui-styling.md](https://github.com/Sayantand938/dev-dna/blob/main/docs/ui-styling.md)
+- **UX & navigation patterns:** [docs/ux-patterns.md](https://github.com/Sayantand938/dev-dna/blob/main/docs/ux-patterns.md)
+- **Data layer:** [docs/data-layer.md](https://github.com/Sayantand938/dev-dna/blob/main/docs/data-layer.md)
 
 Where this file and the global docs conflict, this file wins.
 
@@ -65,6 +65,6 @@ Before declaring any task done:
 ## 6. Docs
 
 - `docs/specs.md` — client-facing spec sheet (from
-  [specs.template.md](https://github.com/Sayantand938/app-dev-docs/blob/main/templates/specs.template.md));
+  [specs.template.md](https://github.com/Sayantand938/dev-dna/blob/main/templates/specs.template.md));
   the client reviews this against their requirements.
 - This file — developer guidelines.

@@ -14,7 +14,7 @@ reusable across **every** project, not tied to any single app.
 **Option A — copy into a project (recommended):**
 
 ```bash
-curl -o AGENTS.md https://raw.githubusercontent.com/Sayantand938/app-dev-docs/main/AGENTS.md
+curl -o AGENTS.md https://raw.githubusercontent.com/Sayantand938/dev-dna/main/AGENTS.md
 ```
 
 Agents read `AGENTS.md` at the project root automatically at session start.
@@ -24,7 +24,7 @@ Agents read `AGENTS.md` at the project root automatically at session start.
 Tell the agent at session start:
 
 > "Read and follow the rules at
-> https://raw.githubusercontent.com/Sayantand938/app-dev-docs/main/AGENTS.md
+> https://raw.githubusercontent.com/Sayantand938/dev-dna/main/AGENTS.md
 > before writing any code."
 
 **Option C — reference from a project's own docs:**
