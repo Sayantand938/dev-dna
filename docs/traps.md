@@ -197,6 +197,26 @@ here in the same format so the next project never pays twice.
   share THAT file. Files you create yourself are readable by every module,
   and you get a human-friendly filename in the share sheet.
 
+### 20. KeyboardAvoidingView inside an RN Modal breaks on edge-to-edge Android
+- **Symptom:** a bottom sheet / dialog built on RN `Modal` with a
+  `TextInput` — when the keyboard opens, the content flies off-screen,
+  fields get clipped, or the layout develops huge gaps. Adding RN's
+  `KeyboardAvoidingView` makes it *worse* (content pushed even further).
+  `onLayout`-measured height caps inside the Modal also report nonsense
+  values. Verified on Android Expo Go, SDK 58 (edge-to-edge enforced).
+- **Root cause:** the system applies IME insets to the Modal *window*, and
+  RN's `KeyboardAvoidingView` adds its own padding on top — double
+  compensation. The Modal's window management also makes `onLayout`
+  measurements inside it unreliable.
+- **Fix:** use `react-native-keyboard-controller` (bundled in Expo Go
+  since SDK 54 — no dev build needed): wrap the app root in its
+  `KeyboardProvider` and use *its* `KeyboardAvoidingView`, which reads the
+  real keyboard inset and avoids correctly inside Modals. While the
+  keyboard is visible, skip `insets.bottom` padding on bottom-anchored
+  sheets (the keyboard inset already covers the nav bar — adding it
+  double-counts and pushes the header off-screen). Cap scrollable areas
+  with window-height-based values, not `onLayout` measurements.
+
 ## Data & Dates
 
 ### 13. Dates shift by one day in non-UTC timezones
