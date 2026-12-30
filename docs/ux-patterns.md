@@ -105,4 +105,5 @@ the flow in §3. The full form + `?select=1` contract gives: pick → not found
 | Per-screen hardcoded bottom padding | Shared clearance constant exported from the tab bar |
 | Merging results back through navigation params | Store write + `router.back()` |
 | Bare pencil/trash action icons on screens | Edit/Delete (and Remove) live only under the ⋮ kebab menu |
+| Native `Alert.alert` for confirmations | Themed in-app `ConfirmDialog` (RN `Modal`, transparent, fade) — the system alert is light-themed platform UI that clashes with dark custom themes |
 | Sticky footer Save button on forms | Inline Save at the end of the scrollable form content |
