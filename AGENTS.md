@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.12 · **Date:** 2026-12-30
+> **Version:** 1.13 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.13 — Added `docs/device-automation.md` (wire Marionette MCP's native
+>   lane — UIAutomator2 — to drive Expo/RN apps on real devices: cheat
+>   sheet + 7 verified gotchas) + trap #16 (custom tabBar doesn't receive
+>   `href`; filter routes from your store inside the tabBar).
 > - 1.12 — Added trap #15 (gradients impossible via className — RN platform
 >   ceiling, not a css-interop bug) + the className boundary mental model
 >   (ui-styling.md §5/§7): className for the 95%, plain styles for shadows,
@@ -293,7 +297,7 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
 | Native dependency added | Dev-client rebuild, or explicit note + Expo Go verification |
 | Any dependency added/updated | `npx expo-doctor` clean (SDK compatibility, New Architecture) |
 | Styling-system change | Bundle build + visual check on a device/emulator — className on unregistered third-party components fails silently at runtime, not at build time |
-| Feature complete | Run the app and exercise the flow on a device/emulator |
+| Feature complete | Run the app and exercise the flow on a device/emulator — drive it with Marionette's native lane and screenshot-verify each step (docs/device-automation.md) |
 
 ---
 

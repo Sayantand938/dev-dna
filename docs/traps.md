@@ -104,6 +104,19 @@ here in the same format so the next project never pays twice.
   results travel via a **draft store + serializable flags** (`?select=1`).
   (ux-patterns.md §2–4)
 
+### 16. Hiding tabs via `href: null` silently fails with a custom tabBar
+- **Symptom:** role-based tab hiding (e.g. staff must not see the
+  dashboard) — `href: null` on `<Tabs.Screen>` changes nothing; the tab
+  still renders. No error anywhere.
+- **Root cause:** expo-router consumes `href` for its own linking and
+  default tab bar and does NOT forward it to a custom `tabBar`'s
+  `descriptors` — so an `options.href === null` filter inside the custom
+  tab bar never fires. Verified on device (SDK 58, Expo Go).
+- **Fix:** filter routes inside the custom tabBar component from your own
+  state (e.g. a session/role store): `if (isStaff && route.name === 'index')
+  return null`. Keep access control (deep-link bounces) in a root layout
+  guard as defense in depth. (device-automation.md gotcha 7)
+
 ## Build & Toolchain
 
 ### 10. `npm install` / `npx expo install` fails with ERESOLVE
