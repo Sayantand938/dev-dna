@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.16 · **Date:** 2026-12-30
+> **Version:** 1.17 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.17 — device-automation.md gotcha #8 (Expo Go server list on relaunch
+>   can show multiple dev servers — tap by exact bounds, never eyeballed
+>   coordinates; yield the device when the user takes over).
 > - 1.16 — Added trap #19 (expo-print's output PDF URI is unreadable by
 >   other modules on Android/Expo Go — base64 round-trip into `Paths.cache`
 >   via the new File API, then share) + PDF row in the library stack

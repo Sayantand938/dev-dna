@@ -69,6 +69,12 @@ Marionette MCP has two independent lanes:
 7. **expo-router custom tabBar:** `href` is not forwarded to descriptors —
    hide tabs by filtering routes from your state store inside the tabBar
    component (traps.md #16).
+8. **Expo Go's server list appears on app relaunch — and may list MULTIPLE
+   dev servers** (e.g. two Expo projects on ports 8081/8082). Never tap
+   eyeballed coordinates there: re-read the tree and tap the target card by
+   its exact bounds or unique text, or you open the wrong project. Related:
+   if the user takes the phone over mid-drive (another app in foreground),
+   stop driving and hand control back — blind taps can land in their app.
 
 ## When to use something else
 
