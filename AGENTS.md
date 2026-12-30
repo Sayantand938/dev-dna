@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.1 · **Date:** 2026-12-30
+> **Version:** 1.2 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -10,6 +10,8 @@
 > any project, any stack.
 >
 > **Changelog:**
+> - 1.2 — Removed UI-kit references; added custom-components rule (no
+>   shadcn-port kits — projects own their component library).
 > - 1.1 — Added Section 3 (UI styling: Tailwind-classFirst / NativeWind rules).
 > - 1.0 — Initial release.
 
@@ -142,6 +144,9 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
   unregistered components silently ignore `className`.
 - Pin **NativeWind v4 stable**; do not adopt v5 RCs without explicit user
   approval and an SDK-compatibility check.
+- **Build custom components** on NativeWind primitives — do not adopt
+  shadcn-port UI kits; the project owns its component library and design
+  language (see `docs/ui-styling.md` §8).
 - Dark mode and theme colors come from tokens, never hardcoded values.
 
 ---

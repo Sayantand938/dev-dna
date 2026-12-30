@@ -25,13 +25,13 @@ keep spacing and colors consistent across screens.
 | Feature | NativeWind (v4) | Uniwind (by Unistyles team) |
 |---|---|---|
 | AI familiarity | Highest — huge training footprint; Expo has official Tailwind setup skills | High — identical Tailwind v4 className syntax, newer |
-| Component ecosystem | Largest — default engine for React Native Reusables (shadcn/ui port) and gluestack-ui | Growing — powers HeroUI Native, works with React Native Reusables |
+| Component ecosystem | Mature docs & tooling. UI kits exist but are **not adopted** — components are custom-built (see §8) | Growing |
 | Performance | CssInterop wrapper around RN views; can feel heavier on very large lists | Build-time style computation, zero component wrapping; faster runtime theme switching |
 | Theming & dark mode | `vars()` in JS or CSS variables | Native Tailwind v4 `@theme` and `@variant` blocks in global.css |
 | Licensing | 100% free & open source | Free MIT core (JS engine), paid Pro tier for C++ Nitro engine |
 
 **Default pick: NativeWind v4 stable.** Smoothest, lowest-friction AI
-workflow — Expo's official skills and copy-paste component kits assume
+workflow — Expo's official Tailwind setup skills and docs assume
 NativeWind, so agents hit fewer configuration bugs. Consider Uniwind only if
 you specifically need Tailwind v4 CSS theming (`@variant` blocks) or faster
 dynamic theme switching. Both use the same className strings, so UI code is
@@ -122,3 +122,18 @@ visually on a device — silent failures are invisible to `tsc` and `expo export
 - rem-string `borderRadius` bug fixed in 4.2.7 — stay on ≥ 4.2.7.
 - Duplicate `className` JSX attributes are a syntax error — use
   `contentContainerClassName` for scroll content, not a second `className`.
+
+## 8. Custom components — no shadcn-style UI kits
+
+Projects following these docs **design their own component library** on top of
+NativeWind primitives (`View`, `Text`, `Pressable` + `className`). Do **not**
+adopt shadcn-port component kits (e.g. React Native Reusables) or similar
+pre-styled component collections:
+
+- Kit components carry someone else's design language — overriding them
+  fights the kit instead of expressing the project's own design tokens.
+- Custom components keep the file-and-widget hygiene rules enforceable: one
+  widget per file, tokens centralized, styling fully owned by the project.
+- When a pattern repeats (buttons, inputs, cards, badges, search bars),
+  extract it as a **project-owned** component in `components/` — styled from
+  the project's tokens, never from a kit's defaults.
