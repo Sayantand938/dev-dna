@@ -381,6 +381,21 @@ classes. Don't burn time trying — use the escape hatch.
   Better: extract the schema SQL and migrations into a shared module
   both import. At minimum, add a test that asserts both versions match.
 
+### 30. uuid package crashes React Native — 'Property crypto doesn't exist'
+- **Symptom:** app shows spinner then Expo Go's "Something went wrong"
+  screen at launch. Logcat shows:
+  `ReactNativeJS: ReferenceError: Property 'crypto' doesn't exist`.
+- **Root cause:** `uuid` v9+ calls `crypto.getRandomValues()` which does
+  not exist in Hermes/React Native. Node.js has it; mobile JS runtimes
+  don't. Any import chain that reaches `uuid` at launch crashes the app.
+- **Fix:** polyfill `crypto.getRandomValues` using `expo-crypto` (bundled
+  in Expo Go, no dev build needed). Create a `src/polyfills/crypto.ts`
+  that sets `globalThis.crypto.getRandomValues` from
+  `expoCrypto.getRandomBytes()`, and import it as the FIRST import in the
+  root layout — before any module that transitively imports `uuid`.
+  Do NOT use `react-native-get-random-values` — it ships native code
+  and requires a dev build (not available in Expo Go).
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
