@@ -148,7 +148,10 @@ here in the same format so the next project never pays twice.
   own tab AND from a menu stack), parameterize its internal pushes (a
   `basePath`-style prop) instead of hardcoding one navigator's absolute
   path — otherwise card taps silently jump the user into the other
-  navigator's stack.
+  navigator's stack. When mirroring a route file into a second navigator,
+  keep the dynamic param name identical (`[id]`, not `[orderId]`) — screens
+  read `useLocalSearchParams()` by param name and silently get `undefined`
+  otherwise.
 
 ## Build & Toolchain
 
