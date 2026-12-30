@@ -86,10 +86,20 @@ tokens.json ──▶ tailwind.config.js   (build-time: bg-surface, p-md, rounde
 | Conditional static variants via ternary of full class strings | Per-record dynamic colors (e.g. `customer.color + '20'`) |
 | `contentContainerClassName` for ScrollView/FlatList content | Layout constants shared with JS logic (e.g. a `TAB_BAR_CLEARANCE` export) — **plain object style only, never a function** |
 | | Platform-specific shadows (`Platform.select`) and icon `color` props |
+| | **Shadows** — css-interop cannot compile them (drops offset/opacity; `elevation`/`boxShadow` not compilable at all). Plain object `style` with RN's `boxShadow` string, values from `tokens.json` (traps.md #5) |
+| | **Gradients** — impossible via className (RN platform ceiling, not a bug). Native component (`expo-linear-gradient`) inside a shared wrapper component (traps.md #15) |
 
 Rationale: classes are compile-time static; anything that changes at runtime
 or comes from data must stay in JS. Plain-object inline styles merge with
 (and win over) classes — but see §7 for the function-style trap.
+
+**The className boundary (mental model):** css-interop compiles classes
+into RN style props — only what exists as an RN style prop is expressible.
+className = layout, spacing, typography, flat colors (the 95%). Plain
+object styles + tokens = shadows and dynamic values. Native components =
+gradients, blur, camera, exotic visuals. Reanimated = animations. When a
+class silently does nothing, check traps.md before assuming your syntax
+is wrong.
 
 ## 6. Third-party components — cssInterop registration
 
@@ -117,7 +127,10 @@ visually on a device — silent failures are invisible to `tsc` and `expo export
 
 ## 7. Known gotchas (v4.2.x)
 
-Quick list — full stories with root causes: [traps.md](traps.md) #1–4.
+Quick list — full stories with root causes: [traps.md](traps.md) #1–5, #15.
+
+- **Shadow utilities (`shadow-*`) silently produce broken shadows** — the parser keeps only color+radius and drops offset/opacity; `elevation`/`boxShadow` are not compilable properties. Use plain object `boxShadow` style props with values from tokens. (traps.md #5)
+- **Gradient classes compile to nothing** — RN platform ceiling, not a css-interop bug; no engine can fix it. Use `expo-linear-gradient` in a shared component. (traps.md #15)
 
 - `ImageBackground` deprecation warning on newer RN — harmless; prefer `expo-image`.
 - rem-string `borderRadius` bug fixed in 4.2.7 — stay on ≥ 4.2.7; pin v4 stable, never RCs without an SDK check.

@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.11 · **Date:** 2026-12-30
+> **Version:** 1.12 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.12 — Added trap #15 (gradients impossible via className — RN platform
+>   ceiling, not a css-interop bug) + the className boundary mental model
+>   (ui-styling.md §5/§7): className for the 95%, plain styles for shadows,
+>   native components for gradients.
 > - 1.11 — Added trap #5 (Tailwind `shadow-*` utilities silently produce
 >   broken shadows — use centralized plain-object `boxShadow`/`elevation`
 >   style props instead); renumbered later traps.

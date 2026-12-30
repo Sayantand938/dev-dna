@@ -162,6 +162,26 @@ here in the same format so the next project never pays twice.
   floating bottom UI (tab bar, FAB) while the keyboard is open.
   (ux-patterns.md §5)
 
+## Platform Ceilings — cannot be solved via className (not bugs)
+
+These look like css-interop limitations but are **React Native platform
+limits**: RN's style system has no prop to compile them into, so no
+styling engine (NativeWind, Uniwind, anything) can ever express them as
+classes. Don't burn time trying — use the escape hatch.
+
+### 15. Gradients via className are impossible
+- **Symptom:** `bg-gradient-to-r` and every other gradient class compile
+  silently to nothing — the view renders flat, no error anywhere.
+- **Root cause:** RN style props have no gradient concept; there is no
+  target for the className → style-prop compiler. A native view must draw
+  the gradient. The same ceiling applies to other CSS-only visuals
+  (`filter: blur()`, real CSS box-shadow semantics, `mix-blend-mode`).
+- **Fix:** `expo-linear-gradient` wrapped in a shared component (e.g.
+  `CardGradient`), colors centralized in `tokens.json`. If the gradient
+  overlays a pressable card, keep it **translucent** so the base color and
+  the `active:` pressed state show through — press feedback keeps working.
+  (Boundary rule: ui-styling.md §5)
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
