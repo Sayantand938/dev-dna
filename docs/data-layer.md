@@ -17,8 +17,10 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
 
 - **Screens** call store hooks only. They never import a repository or any
   storage/network implementation.
-- **Exactly one UI-layer file** (the server-state store) may import the
-  repository — that is the wiring line.
+- **One store file per data domain** may import the repository — these are
+  the wiring lines. A small app might have one (`appData.ts`); a larger app
+  splits by domain (`note-store.ts`, `review-store.ts`, `settings-store.ts`,
+  etc.). Screens use `useXStore.getState().method()` for async actions.
 - **Repository interfaces** define the contract; implementations are
   interchangeable.
 

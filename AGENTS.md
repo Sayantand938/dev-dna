@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.23 · **Date:** 2026-12-30
+> **Version:** 1.24 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -314,9 +314,11 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
                                             └── SQLite        (planned)
 ```
 
-- Screens call store hooks only; **one** UI-layer file may import the repository.
+- Screens call store hooks only; **one store file per data domain** may import
+  the repository (e.g. `appData.ts` + `session.ts`, or per-domain stores like
+  `note-store.ts` / `review-store.ts`). Screens never import repository instances.
 - All repository methods are **async** and return domain entities.
-- Backend swap = implement the interface + edit one wiring line.
+- Backend swap = implement the interface + edit the wiring line in each store.
 - Errors are thrown by implementations; UI surfaces them consistently.
 - Seed/demo data lives apart from the implementation so it can become a
   migration script when a real backend arrives.
