@@ -28,7 +28,9 @@ Form screen (root-stack modal, sticky bottom Save, Cancel → back)
   Edit/Delete **never** appear as standalone icons on the screen itself —
   they live only inside the kebab (same for "Remove" on editable line items).
 - **Form:** one screen for both create and edit (edit = same screen + `id`
-  param). Sticky bottom Save button; Cancel returns without saving.
+  param). The Save button sits **inline at the end of the scrollable form
+  content** — never a sticky footer (it clashes with the tab bar, FAB and
+  the software keyboard). Cancel returns without saving.
 
 Consistency across modules is a feature — users learn the flow once.
 
@@ -103,3 +105,4 @@ the flow in §3. The full form + `?select=1` contract gives: pick → not found
 | Per-screen hardcoded bottom padding | Shared clearance constant exported from the tab bar |
 | Merging results back through navigation params | Store write + `router.back()` |
 | Bare pencil/trash action icons on screens | Edit/Delete (and Remove) live only under the ⋮ kebab menu |
+| Sticky footer Save button on forms | Inline Save at the end of the scrollable form content |
