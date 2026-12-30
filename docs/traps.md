@@ -178,6 +178,22 @@ here in the same format so the next project never pays twice.
   "No apps connected" only means no device has opened the project yet —
   it is **not** an app error.
 
+### 19. expo-print's output PDF URI is unreadable by other modules (Android, Expo Go)
+- **Symptom:** `Print.printToFileAsync({ html })` succeeds, but passing its
+  `uri` to `Sharing.shareAsync` fails ("Not allowed to read file under given
+  URL"), and copying it with the new expo-file-system `File` API fails
+  ("Missing 'READ' permission for accessing the file"). Verified on
+  Android Expo Go, SDK 58.
+- **Root cause:** the URI expo-print returns on Android is not readable by
+  *other* modules in Expo Go — both the new FS API's permission model and
+  expo-sharing's URL validation reject it.
+- **Fix:** request `base64: true` from `printToFileAsync`, decode the base64
+  yourself (small manual decoder — Hermes has no reliable global `atob`),
+  write the bytes into `Paths.cache` via the new `File` API
+  (`file.create({ overwrite: true })` + `await file.write(bytes)`), and
+  share THAT file. Files you create yourself are readable by every module,
+  and you get a human-friendly filename in the share sheet.
+
 ## Data & Dates
 
 ### 13. Dates shift by one day in non-UTC timezones

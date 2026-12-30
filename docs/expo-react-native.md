@@ -108,6 +108,7 @@ Battle-tested defaults — install native ones via `npx expo install`:
 | Animations & gestures | `react-native-reanimated` + `react-native-gesture-handler` | UI-thread worklets; prefer over RN's built-in `Animated` for new work |
 | Forms & validation | per-field `useState` (simple) → `react-hook-form` + `zod` (complex) | Adopt RHF+zod when validation complexity grows, not before |
 | Haptics | `expo-haptics` | |
+| PDF generation & sharing | `expo-print` + `expo-sharing` | Both Expo Go compatible. On Android, share a file YOU wrote (base64 round-trip into `Paths.cache`) — expo-print's own output URI is rejected by other modules (traps.md #19) |
 | Web-only widgets | `'use dom'` components | See Section 4 |
 
 ## 8. Mobile Layout, Touch & Accessibility Guardrails
