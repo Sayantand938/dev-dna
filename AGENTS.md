@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.13 · **Date:** 2026-12-30
+> **Version:** 1.14 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.14 — Added trap #17 (a tab filtered out of a custom tabBar is still
+>   deep-linkable — bounce role-hidden routes in the root guard; and
+>   parameterize internal pushes with a `basePath` prop when one screen is
+>   mounted in two navigators).
 > - 1.13 — Added `docs/device-automation.md` (wire Marionette MCP's native
 >   lane — UIAutomator2 — to drive Expo/RN apps on real devices: cheat
 >   sheet + 7 verified gotchas) + trap #16 (custom tabBar doesn't receive

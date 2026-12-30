@@ -117,6 +117,23 @@ here in the same format so the next project never pays twice.
   return null`. Keep access control (deep-link bounces) in a root layout
   guard as defense in depth. (device-automation.md gotcha 7)
 
+### 17. A tab hidden by the custom tabBar is still deep-linkable
+- **Symptom:** you filter a route out of a custom tabBar by role (trap #16)
+  and the button disappears — but navigating directly to its URL still
+  renders the screen. The restriction is only visual.
+- **Root cause:** filtering `state.routes` inside the tab bar only stops the
+  BUTTON from rendering; the route stays registered in the navigator and in
+  the linking config, so deep links (and any hardcoded `router.push`) still
+  reach it.
+- **Fix:** defense in depth — bounce deep-links to role-hidden routes in the
+  root layout guard (`useSegments()` + `router.replace()`), kept as the
+  single place for access control. Related pattern: when the same screen
+  component is mounted in TWO navigators (e.g. a feature reachable from its
+  own tab AND from a menu stack), parameterize its internal pushes (a
+  `basePath`-style prop) instead of hardcoding one navigator's absolute
+  path — otherwise card taps silently jump the user into the other
+  navigator's stack.
+
 ## Build & Toolchain
 
 ### 10. `npm install` / `npx expo install` fails with ERESOLVE
