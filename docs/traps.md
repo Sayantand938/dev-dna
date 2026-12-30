@@ -217,6 +217,35 @@ here in the same format so the next project never pays twice.
   double-counts and pushes the header off-screen). Cap scrollable areas
   with window-height-based values, not `onLayout` measurements.
 
+### 21. Fast Refresh delivers stale code, stale state, or nothing at all
+- **Symptom:** (a) edits don't appear on device — remounting the screen
+  still shows the old code; (b) seed / init-once data never changes no
+  matter how many refreshes; (c) a fix "doesn't work" and the layout looks
+  half-old/half-new — because `useState` from the *previous* code version
+  survived the refresh and is still driving the render.
+- **Root cause:** Fast Refresh re-renders mounted components with new code
+  but does NOT re-run module-level initialization (repository seed data,
+  singletons) and deliberately PRESERVES component state. When the app was
+  backgrounded in another app during the edits, the refresh may not be
+  delivered at all until a full reload.
+- **Fix:** after touching seed data or module-init logic, do a FULL reload
+  (press `r` / relaunch) — never trust Fast Refresh for it. When debugging
+  a fix that "doesn't work", fully unmount/remount the component (navigate
+  away and back, or reload) to flush preserved state before concluding the
+  new code is broken. Verify fixes on fresh state, not on a
+  refresh-surviving screen.
+
+### 23. `pkill -f` matches its own command line and kills your own shell
+- **Symptom:** a compound shell command containing `pkill -f <pattern>`
+  suddenly dies mid-run — the pattern string appears literally in the
+  shell's own command line, so pkill matches and kills the executing shell
+  (or the agent process) itself.
+- **Root cause:** `pkill -f` matches against the full command line of every
+  process, including the one running the pkill.
+- **Fix:** use the bracket trick so the pattern doesn't match itself:
+  `pkill -f '819[9]'` instead of `pkill -f 8199`, or match by exact process
+  name / use a PID file.
+
 ## Data & Dates
 
 ### 13. Dates shift by one day in non-UTC timezones
@@ -246,6 +275,20 @@ here in the same format so the next project never pays twice.
   (`Keyboard.addListener('keyboardDidShow'/'keyboardDidHide')`) and hide
   floating bottom UI (tab bar, FAB) while the keyboard is open.
   (ux-patterns.md §5)
+
+### 22. Full-replace updates wipe data managed outside the editor
+- **Symptom:** a record silently loses child data after being edited
+  through a form/wizard — e.g. installment payments added from the order
+  preview disappear the moment the order is edited and re-saved.
+- **Root cause:** repository `update(id, input)` semantics are
+  full-replace, and edit screens construct the ENTIRE input from their
+  draft — any field or collection the editor doesn't know about is
+  dropped on save.
+- **Fix:** make field ownership explicit. Either the draft carries the
+  externally-managed collection through (init copies it, save writes it
+  back), or the repository update patches only the fields the editor owns.
+  Document which fields each editor owns; never let an editor silently
+  own the whole record by default.
 
 ## Platform Ceilings — cannot be solved via className (not bugs)
 

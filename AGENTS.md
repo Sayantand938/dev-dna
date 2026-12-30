@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.21 · **Date:** 2026-12-30
+> **Version:** 1.22 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,19 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.22 — Trap audit: added #21 (Fast Refresh delivers stale code/state/
+>   nothing — full reload after seed or module-init edits; remount before
+>   concluding a fix fails), #22 (full-replace repository updates wipe
+>   child data managed outside the editor — drafts must carry them
+>   through), #23 (pkill -f self-match — bracket trick).
+> - 1.21 — Added trap #20 (RN KeyboardAvoidingView double-compensates
+>   inside an RN Modal on edge-to-edge Android — use
+>   react-native-keyboard-controller, bundled in Expo Go SDK 54+) +
+>   keyboard row in the library stack.
+> - 1.20 — Anti-pattern row: native `Alert.alert` confirmations → themed
+>   in-app ConfirmDialog (system alerts are light-themed platform UI).
+> - 1.19 — ui-styling.md §5: confirmed `line-through`/`underline` work via
+>   className on Text (device-verified, css-interop 0.2).
 > - 1.18 — trap #17 addendum: when mirroring a route into a second
 >   navigator, keep the dynamic param name identical (`[id]`) — screens read
 >   `useLocalSearchParams()` by name.
