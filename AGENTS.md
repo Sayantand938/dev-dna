@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.2 · **Date:** 2026-12-30
+> **Version:** 1.3 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -10,6 +10,9 @@
 > any project, any stack.
 >
 > **Changelog:**
+> - 1.3 — Added function-style-prop trap rule (css-interop silently drops
+>   `style={({ pressed }) => ...}` when className is present; use `active:`
+>   variants + plain object styles).
 > - 1.2 — Removed UI-kit references; added custom-components rule (no
 >   shadcn-port kits — projects own their component library).
 > - 1.1 — Added Section 3 (UI styling: Tailwind-classFirst / NativeWind rules).
@@ -147,6 +150,11 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
 - **Build custom components** on NativeWind primitives — do not adopt
   shadcn-port UI kits; the project owns its component library and design
   language (see `docs/ui-styling.md` §8).
+- **Never use function-valued `style` props** (e.g.
+  `style={({ pressed }) => ...}`) on components with `className` — css-interop
+  silently drops them, breaking positions and pressed states with no build
+  error. Pressed feedback → `active:` variant classes; dynamic constants →
+  plain object styles (see `docs/ui-styling.md` §7).
 - Dark mode and theme colors come from tokens, never hardcoded values.
 
 ---

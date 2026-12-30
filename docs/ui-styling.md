@@ -81,15 +81,15 @@ tokens.json ──▶ tailwind.config.js   (build-time: bg-surface, p-md, rounde
 
 | Goes in `className` | Stays in inline `style` / props |
 |---|---|
-| All static layout: flex, padding, margin, gap, borders, radii, background & text colors from tokens, font sizes/weights, text transforms | Pressed/hover state overrides (style callback) |
+| All static layout: flex, padding, margin, gap, borders, radii, background & text colors from tokens, font sizes/weights, text transforms | — (pressed feedback goes in `className` as `active:` variants, see §7) |
 | Static arbitrary values: `rounded-[25%]`, `w-[52px]`, `tracking-[-0.5px]` | Animated values (`Animated.View` interpolations) |
 | Conditional static variants via ternary of full class strings | Per-record dynamic colors (e.g. `customer.color + '20'`) |
-| `contentContainerClassName` for ScrollView/FlatList content | Layout constants shared with JS logic (e.g. a `TAB_BAR_CLEARANCE` export) |
+| `contentContainerClassName` for ScrollView/FlatList content | Layout constants shared with JS logic (e.g. a `TAB_BAR_CLEARANCE` export) — **plain object style only, never a function** |
 | | Platform-specific shadows (`Platform.select`) and icon `color` props |
 
 Rationale: classes are compile-time static; anything that changes at runtime
-or comes from data must stay in JS. Mixing both on one component is fine —
-inline style wins on conflict.
+or comes from data must stay in JS. Plain-object inline styles merge with
+(and win over) classes — but see §7 for the function-style trap.
 
 ## 6. Third-party components — cssInterop registration
 
@@ -122,6 +122,21 @@ visually on a device — silent failures are invisible to `tsc` and `expo export
 - rem-string `borderRadius` bug fixed in 4.2.7 — stay on ≥ 4.2.7.
 - Duplicate `className` JSX attributes are a syntax error — use
   `contentContainerClassName` for scroll content, not a second `className`.
+- **Function-valued `style` props are silently dropped when `className` is
+  present** (verified in react-native-css-interop v4.2.x source: the computed
+  className style replaces the `style` prop in the final render —
+  `{ ...props, ...possiblyAnimatedProps }` in `render-component.js` — and a
+  function's contents are never merged). This breaks positions and pressed
+  states with **no error at build time or type-check time**. Rules:
+  - Pressed feedback → **`active:` variant classes** (verified supported
+    end-to-end on native: Tailwind emits `:active` rules, css-to-rn parses
+    them into `ruleSet.active`, the runtime wires Pressable state).
+    Example: `className="bg-surface active:bg-surface-highlight"`.
+  - Dynamic constants (offsets, shadows, per-status colors) → **plain object
+    `style` props**, which merge correctly.
+  - Disabled/conditional states → **conditional className ternaries**.
+  - Never write `style={({ pressed }) => ...}` on a component that has a
+    `className`.
 
 ## 8. Custom components — no shadcn-style UI kits
 
