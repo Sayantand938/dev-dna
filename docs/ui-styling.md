@@ -117,26 +117,13 @@ visually on a device — silent failures are invisible to `tsc` and `expo export
 
 ## 7. Known gotchas (v4.2.x)
 
-- `ImageBackground` emits a deprecation warning on newer RN versions
-  (css-interop issue) — harmless; prefer `expo-image` anyway.
-- rem-string `borderRadius` bug fixed in 4.2.7 — stay on ≥ 4.2.7.
-- Duplicate `className` JSX attributes are a syntax error — use
-  `contentContainerClassName` for scroll content, not a second `className`.
-- **Function-valued `style` props are silently dropped when `className` is
-  present** (verified in react-native-css-interop v4.2.x source: the computed
-  className style replaces the `style` prop in the final render —
-  `{ ...props, ...possiblyAnimatedProps }` in `render-component.js` — and a
-  function's contents are never merged). This breaks positions and pressed
-  states with **no error at build time or type-check time**. Rules:
-  - Pressed feedback → **`active:` variant classes** (verified supported
-    end-to-end on native: Tailwind emits `:active` rules, css-to-rn parses
-    them into `ruleSet.active`, the runtime wires Pressable state).
-    Example: `className="bg-surface active:bg-surface-highlight"`.
-  - Dynamic constants (offsets, shadows, per-status colors) → **plain object
-    `style` props**, which merge correctly.
-  - Disabled/conditional states → **conditional className ternaries**.
-  - Never write `style={({ pressed }) => ...}` on a component that has a
-    `className`.
+Quick list — full stories with root causes: [traps.md](traps.md) #1–4.
+
+- `ImageBackground` deprecation warning on newer RN — harmless; prefer `expo-image`.
+- rem-string `borderRadius` bug fixed in 4.2.7 — stay on ≥ 4.2.7; pin v4 stable, never RCs without an SDK check.
+- Duplicate `className` JSX attribute = syntax error — use `contentContainerClassName` for scroll content.
+- `TS2882` side-effect CSS import error — add `declare module '*.css';` to `nativewind-env.d.ts`.
+- **Function-valued `style` props are silently dropped when `className` is present** — breaks positions and pressed states with no build/type error. Fix pattern: `active:` variants for pressed feedback, plain object styles for dynamic constants, className ternaries for conditional states. Never write `style={({ pressed }) => ...}` alongside `className`. (Story + source-level root cause: [traps.md #1](traps.md).)
 
 ## 8. Custom components — no shadcn-style UI kits
 

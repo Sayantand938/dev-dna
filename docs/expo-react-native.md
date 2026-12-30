@@ -61,6 +61,14 @@ Expo / React Native project.
   say so explicitly and verify via `expo export` bundle + Expo Go instead —
   never claim a native change works without either a dev-client rebuild or an
   explicit caveat.
+- **Keep render loops clean:** never run synchronous storage queries, heavy
+  JSON parsing, or large array sorts inside component bodies — move them
+  into store actions or async hooks.
+- **Memoize list rows:** extract `FlashList` `renderItem` rows into
+  `React.memo` components with stable (`useCallback`) callbacks.
+- **Prefer reanimated + gesture-handler** for new animations/gestures over
+  RN's built-in `Animated`; remember Metro dev mode runs unminified JS, so
+  keep heavy work offloaded so release builds stay smooth.
 
 ## 6. Modern SDK APIs & Date Safety
 
@@ -120,13 +128,3 @@ Battle-tested defaults — install native ones via `npx expo install`:
   outside `<Text>`. Never write `{count && <Text>{count}</Text>}` — when
   `count` is `0` it renders a raw `0` text node and crashes Android. Always
   use `{count > 0 ? <Text>{count}</Text> : null}` or `{Boolean(count) && ...}`.
-
-## 9. Performance & Memory Discipline
-
-- **Keep render loops clean:** never run synchronous SQLite queries, heavy
-  JSON parsing, or large array sorts inside React component bodies — move
-  them into store actions or async hooks.
-- **Memoize list rows:** extract `FlashList` `renderItem` rows into
-  `React.memo` components and pass stable callback references (`useCallback`).
-- **Avoid dev-only assumptions:** Metro dev mode runs unminified JS — keep
-  heavy work offloaded so release builds (Hermes bytecode) stay smooth.

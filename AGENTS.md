@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.5 · **Date:** 2026-12-30
+> **Version:** 1.6 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -9,7 +9,14 @@
 > **Stack focus:** Expo / React Native / TypeScript. Section 1 applies to
 > any project, any stack.
 >
+> **Architecture of these docs:** each fact lives in ONE place — this file
+> holds condensed binding rules, `docs/` holds the detail, `docs/traps.md`
+> holds war stories. Update a rule at its home; never copy it elsewhere.
+>
 > **Changelog:**
+> - 1.6 — Dedup pass: condensed §§2.6–2.8 to binding rules + pointers,
+>   merged duplicate performance section in the detailed doc, trimmed
+>   gotchas to one-liners pointing at traps.md.
 > - 1.5 — Added `docs/traps.md`: catalog of traps actually encountered with
 >   verified fixes (read before debugging); workflow rule pointing to it.
 > - 1.4 — Added mobile layout/touch/accessibility rules, modern SDK API rules
@@ -139,51 +146,20 @@ standard pattern — do not build on top of it.
   new animations/gestures (UI-thread worklets) over RN's built-in `Animated`.
 
 ### 2.6 Modern SDK APIs & date safety
-- **File system:** use the modern class-based `expo-file-system` API
-  (`File`, `Directory`, `Paths`) — not legacy `readAsStringAsync` functions.
-- **Audio/video:** use `expo-audio` / `expo-video` — never the deprecated
-  `expo-av`.
-- **Date/timezone safety:** never derive a local calendar date via
-  `new Date().toISOString().slice(0, 10)` — it shifts the day in non-UTC
-  timezones (e.g. IST, UTC+5:30). Use local-date helpers (`date-fns` or
-  `Intl.DateTimeFormat`); for all-day entities (appointments, birthdays)
-  prefer local date-only strings (`YYYY-MM-DD` built from local getters)
-  over UTC instants. Check `expo-localization` when timezone changes matter.
+- Class-based `expo-file-system` (`File`, `Directory`, `Paths`); `expo-audio`/`expo-video`, never deprecated `expo-av`.
+- Never derive local calendar dates via `new Date().toISOString().slice(0, 10)` — shifts the day in non-UTC timezones (IST); store all-day entities as local `YYYY-MM-DD` strings.
+- Full detail: [expo-react-native.md §6](docs/expo-react-native.md) · story: [traps.md #12](docs/traps.md).
 
 ### 2.7 Mobile layout, touch & accessibility
-- **Safe areas:** use `SafeAreaView` from `react-native-safe-area-context`
-  (never RN's built-in `SafeAreaView`, which is iOS-only) or
-  `useSafeAreaInsets()` so content clears status bars, cutouts, and gesture
-  bars.
-- **Keyboard:** every screen with a `TextInput` must handle the software
-  keyboard (`KeyboardAvoidingView` or `react-native-keyboard-controller`).
-- **Flexible layouts:** never hardcode fixed heights on containers holding
-  dynamic text — use `flex`, `gap-*`, `min-h-*`, padding. Fixed sizes are
-  fine for icons/avatars.
-- **Touch targets:** every interactive element gets ≥ 44×44pt
-  (`min-h-11 min-w-11`) and visual pressed feedback (`active:` variants).
-- **Use `Pressable`**, never the deprecated `TouchableOpacity`.
-- **Android text crashes:** never render raw strings/numbers outside
-  `<Text>`; never write `{count && <Text>{count}</Text>}` (renders a raw
-  `0` and crashes Android) — use `{count > 0 ? <Text>{count}</Text> : null}`.
+- `SafeAreaView` from `react-native-safe-area-context` only (RN's built-in is iOS-only); keyboard avoidance on every `TextInput` screen.
+- No fixed heights on dynamic-text containers; ≥ 44×44pt touch targets with `active:` pressed feedback; `Pressable`, never `TouchableOpacity`.
+- Never render raw strings/numbers outside `<Text>`; `{count && <Text>...}` crashes Android at `0` — use `{count > 0 ? ... : null}`.
+- Full detail: [expo-react-native.md §8](docs/expo-react-native.md).
 
 ### 2.8 Recommended library stack
-- **Client UI state:** `zustand` (avoid Redux).
-- **Server/async state:** the repository pattern (Section 5) is the default;
-  add `@tanstack/react-query` only when caching/refetch needs grow.
-- **Local DB:** `expo-sqlite` (+ `drizzle-orm/expo-sqlite` optionally for
-  type-safe schemas/migrations).
-- **Key-value:** `expo-secure-store` for secrets/tokens only;
-  `react-native-mmkv` for sync settings/flags — **requires a Dev Client,
-  not available in Expo Go**.
-- **Lists:** `@shopify/flash-list` for large/dynamic lists (check the
-  installed major version's API — `estimatedItemSize` is v1-only, removed
-  in v2).
-- **Images:** `expo-image`. **Icons:** `@expo/vector-icons` (default;
-  `lucide-react-native` is an acceptable alternative).
-- **Forms:** per-field `useState` for simple forms; `react-hook-form` + `zod`
-  when validation complexity grows.
-- **Haptics:** `expo-haptics`.
+- Defaults: `zustand` · `expo-sqlite` (+ optional drizzle) · `expo-secure-store` (secrets only) · `expo-image` · `@expo/vector-icons` · `expo-haptics` · FlashList for large lists.
+- Caveats: `react-native-mmkv` requires a Dev Client (not Expo Go); add `react-query` / `react-hook-form`+`zod` only when needs grow.
+- Full detail incl. per-library caveats: [expo-react-native.md §7](docs/expo-react-native.md).
 
 ---
 
