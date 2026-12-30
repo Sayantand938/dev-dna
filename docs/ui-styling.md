@@ -142,8 +142,8 @@ visually on a device — silent failures are invisible to `tsc` and `expo export
 
 Projects following these docs **design their own component library** on top of
 NativeWind primitives (`View`, `Text`, `Pressable` + `className`). Do **not**
-adopt shadcn-port component kits (e.g. React Native Reusables) or similar
-pre-styled component collections:
+adopt pre-styled UI kits — `react-native-reusables` (shadcn port),
+`react-native-paper`, `gluestack`, `native-base`, or similar:
 
 - Kit components carry someone else's design language — overriding them
   fights the kit instead of expressing the project's own design tokens.
@@ -152,3 +152,11 @@ pre-styled component collections:
 - When a pattern repeats (buttons, inputs, cards, badges, search bars),
   extract it as a **project-owned** component in `components/` — styled from
   the project's tokens, never from a kit's defaults.
+- Primitives live in `components/ui/` with clean **`variant`/`size` props**
+  (`AppButton`, `AppCard`, `AppText`, `AppInput`, `AppBadge`) — never repeat
+  long class strings across screens.
+- **Read the project's design language doc (e.g. `DESIGN.md`) and tokens
+  before creating or changing UI.**
+- **Colors only via token classes** — raw hex is banned everywhere,
+  including inside arbitrary values (`bg-[#4CA77A]`). One-off non-color
+  arbitrary values (`rounded-[25%]`, `w-[52px]`) are acceptable.

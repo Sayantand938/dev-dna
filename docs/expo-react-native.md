@@ -61,3 +61,72 @@ Expo / React Native project.
   say so explicitly and verify via `expo export` bundle + Expo Go instead —
   never claim a native change works without either a dev-client rebuild or an
   explicit caveat.
+
+## 6. Modern SDK APIs & Date Safety
+
+- **File system:** use the modern class-based `expo-file-system` API
+  (`File`, `Directory`, `Paths`) — not legacy `readAsStringAsync` functions.
+- **Audio & video:** use `expo-audio` and `expo-video` — never the deprecated
+  `expo-av` package.
+- **Date & timezone safety (Hermes):** never extract local calendar dates
+  with `new Date().toISOString().slice(0, 10)` — it shifts the day in
+  non-UTC timezones (e.g. IST, UTC+5:30: local midnight is 18:30 UTC the
+  previous day). Use local-date helpers (`date-fns` or `Intl.DateTimeFormat`).
+  For all-day entities (appointments, birthdays, due dates), prefer local
+  date-only strings (`YYYY-MM-DD` built from local getters) over UTC
+  instants — a UTC instant of "local midnight" breaks any date-only
+  comparison (`slice(0,10)`, backend `WHERE date = ?`) in positive-offset
+  timezones. Display formatting (`new Date(iso)` + local getters) is safe;
+  the danger is only in *deriving* calendar dates from UTC. Check
+  `expo-localization` when timezone changes matter.
+
+## 7. Recommended Library Stack
+
+Battle-tested defaults — install native ones via `npx expo install`:
+
+| Need | Default | Caveats |
+|---|---|---|
+| Client UI state | `zustand` | Avoid Redux |
+| Server/async state | Repository pattern (see data-layer doc) | Add `@tanstack/react-query` only when caching/refetch needs grow — not mandatory on day one |
+| Local database | `expo-sqlite` | `drizzle-orm/expo-sqlite` optional for type-safe schemas/migrations |
+| Secrets & tokens | `expo-secure-store` | Strictly for auth tokens/encryption keys |
+| Fast key-value | `react-native-mmkv` | **Requires Dev Client — not available in Expo Go**; sync settings/flags only, never heavy data |
+| Lists | `@shopify/flash-list` | Check installed major version's API — `estimatedItemSize` is v1-only, removed in v2 |
+| Images | `expo-image` | Disk/memory caching, smooth transitions |
+| Icons | `@expo/vector-icons` | Default (aligns with expo-* preference); `lucide-react-native` + `react-native-svg` acceptable alternative |
+| Animations & gestures | `react-native-reanimated` + `react-native-gesture-handler` | UI-thread worklets; prefer over RN's built-in `Animated` for new work |
+| Forms & validation | per-field `useState` (simple) → `react-hook-form` + `zod` (complex) | Adopt RHF+zod when validation complexity grows, not before |
+| Haptics | `expo-haptics` | |
+| Web-only widgets | `'use dom'` components | See Section 4 |
+
+## 8. Mobile Layout, Touch & Accessibility Guardrails
+
+- **Safe areas everywhere:** wrap screen containers in `SafeAreaView`
+  imported from `react-native-safe-area-context` (NEVER from `react-native` —
+  the built-in one is iOS-only) or handle `useSafeAreaInsets()` so content
+  never overlaps status bars, camera cutouts, or gesture navigation bars.
+- **Keyboard avoidance:** every screen containing a `TextInput` must handle
+  the software keyboard via `KeyboardAvoidingView` or
+  `react-native-keyboard-controller`.
+- **Flexible layouts (no fixed heights):** never hardcode fixed pixel heights
+  on containers holding dynamic text. Use `flex`, `gap-*`, `min-h-*`, and
+  padding so layouts adapt to small and large viewports. Fixed sizes are
+  fine for icons and avatars.
+- **Touch targets & feedback:** use `Pressable` (never the deprecated
+  `TouchableOpacity`); every interactive element gets at least a 44×44pt
+  (`min-h-11 min-w-11`) touch area and visual pressed feedback via `active:`
+  variant classes.
+- **Prevent Android text crashes:** never render raw strings or numbers
+  outside `<Text>`. Never write `{count && <Text>{count}</Text>}` — when
+  `count` is `0` it renders a raw `0` text node and crashes Android. Always
+  use `{count > 0 ? <Text>{count}</Text> : null}` or `{Boolean(count) && ...}`.
+
+## 9. Performance & Memory Discipline
+
+- **Keep render loops clean:** never run synchronous SQLite queries, heavy
+  JSON parsing, or large array sorts inside React component bodies — move
+  them into store actions or async hooks.
+- **Memoize list rows:** extract `FlashList` `renderItem` rows into
+  `React.memo` components and pass stable callback references (`useCallback`).
+- **Avoid dev-only assumptions:** Metro dev mode runs unminified JS — keep
+  heavy work offloaded so release builds (Hermes bytecode) stay smooth.

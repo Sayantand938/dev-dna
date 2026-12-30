@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.3 · **Date:** 2026-12-30
+> **Version:** 1.4 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -10,6 +10,9 @@
 > any project, any stack.
 >
 > **Changelog:**
+> - 1.4 — Added mobile layout/touch/accessibility rules, modern SDK API rules
+>   (incl. date/timezone safety), recommended library stack, expo-doctor gate,
+>   performance discipline, atomic-commit rule; widened UI-kit ban list.
 > - 1.3 — Added function-style-prop trap rule (css-interop silently drops
 >   `style={({ pressed }) => ...}` when className is present; use `active:`
 >   variants + plain object styles).
@@ -125,6 +128,60 @@ standard pattern — do not build on top of it.
   (`npx expo run:android`) — do not assume Expo Go picks up native changes.
   If the machine cannot run native builds (e.g. JDK/Gradle mismatch), say so
   explicitly and verify via bundle export + Expo Go instead.
+- **Keep render loops clean:** no synchronous storage queries, heavy JSON
+  parsing, or large array sorts inside component bodies — move them into
+  store actions or async hooks.
+- **Memoize list rows:** extract list `renderItem` rows into `React.memo`
+  components with stable (`useCallback`) callbacks.
+- **Prefer `react-native-reanimated` + `react-native-gesture-handler`** for
+  new animations/gestures (UI-thread worklets) over RN's built-in `Animated`.
+
+### 2.6 Modern SDK APIs & date safety
+- **File system:** use the modern class-based `expo-file-system` API
+  (`File`, `Directory`, `Paths`) — not legacy `readAsStringAsync` functions.
+- **Audio/video:** use `expo-audio` / `expo-video` — never the deprecated
+  `expo-av`.
+- **Date/timezone safety:** never derive a local calendar date via
+  `new Date().toISOString().slice(0, 10)` — it shifts the day in non-UTC
+  timezones (e.g. IST, UTC+5:30). Use local-date helpers (`date-fns` or
+  `Intl.DateTimeFormat`); for all-day entities (appointments, birthdays)
+  prefer local date-only strings (`YYYY-MM-DD` built from local getters)
+  over UTC instants. Check `expo-localization` when timezone changes matter.
+
+### 2.7 Mobile layout, touch & accessibility
+- **Safe areas:** use `SafeAreaView` from `react-native-safe-area-context`
+  (never RN's built-in `SafeAreaView`, which is iOS-only) or
+  `useSafeAreaInsets()` so content clears status bars, cutouts, and gesture
+  bars.
+- **Keyboard:** every screen with a `TextInput` must handle the software
+  keyboard (`KeyboardAvoidingView` or `react-native-keyboard-controller`).
+- **Flexible layouts:** never hardcode fixed heights on containers holding
+  dynamic text — use `flex`, `gap-*`, `min-h-*`, padding. Fixed sizes are
+  fine for icons/avatars.
+- **Touch targets:** every interactive element gets ≥ 44×44pt
+  (`min-h-11 min-w-11`) and visual pressed feedback (`active:` variants).
+- **Use `Pressable`**, never the deprecated `TouchableOpacity`.
+- **Android text crashes:** never render raw strings/numbers outside
+  `<Text>`; never write `{count && <Text>{count}</Text>}` (renders a raw
+  `0` and crashes Android) — use `{count > 0 ? <Text>{count}</Text> : null}`.
+
+### 2.8 Recommended library stack
+- **Client UI state:** `zustand` (avoid Redux).
+- **Server/async state:** the repository pattern (Section 5) is the default;
+  add `@tanstack/react-query` only when caching/refetch needs grow.
+- **Local DB:** `expo-sqlite` (+ `drizzle-orm/expo-sqlite` optionally for
+  type-safe schemas/migrations).
+- **Key-value:** `expo-secure-store` for secrets/tokens only;
+  `react-native-mmkv` for sync settings/flags — **requires a Dev Client,
+  not available in Expo Go**.
+- **Lists:** `@shopify/flash-list` for large/dynamic lists (check the
+  installed major version's API — `estimatedItemSize` is v1-only, removed
+  in v2).
+- **Images:** `expo-image`. **Icons:** `@expo/vector-icons` (default;
+  `lucide-react-native` is an acceptable alternative).
+- **Forms:** per-field `useState` for simple forms; `react-hook-form` + `zod`
+  when validation complexity grows.
+- **Haptics:** `expo-haptics`.
 
 ---
 
@@ -148,13 +205,23 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
 - Pin **NativeWind v4 stable**; do not adopt v5 RCs without explicit user
   approval and an SDK-compatibility check.
 - **Build custom components** on NativeWind primitives — do not adopt
-  shadcn-port UI kits; the project owns its component library and design
-  language (see `docs/ui-styling.md` §8).
+  pre-styled UI kits (`react-native-reusables`, `react-native-paper`,
+  `gluestack`, `native-base`, ...); the project owns its component library
+  and design language (see `docs/ui-styling.md` §8).
 - **Never use function-valued `style` props** (e.g.
   `style={({ pressed }) => ...}`) on components with `className` — css-interop
   silently drops them, breaking positions and pressed states with no build
   error. Pressed feedback → `active:` variant classes; dynamic constants →
   plain object styles (see `docs/ui-styling.md` §7).
+- **Read the design language doc and tokens before creating UI** — every
+  project keeps a design doc (e.g. `DESIGN.md`) covering theme, shape
+  language, and token usage.
+- **Primitives get clean `variant`/`size` props** and live in
+  `components/ui/`; never repeat long class strings across screens —
+  extract a bespoke primitive instead (`AppButton`, `AppCard`, ...).
+- **Colors only via token classes** — never raw hex, including inside
+  arbitrary values (`bg-[#4CA77A]` is banned; `bg-primary` is correct).
+  One-off non-color arbitrary values (`rounded-[25%]`) are acceptable.
 - Dark mode and theme colors come from tokens, never hardcoded values.
 
 ---
@@ -226,6 +293,7 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
 | Any code change | Type check + lint clean (`tsc --noEmit` or project equivalent) |
 | Routing / entry-point / dependency change | Full bundle build (`expo export`) proving all routes resolve |
 | Native dependency added | Dev-client rebuild, or explicit note + Expo Go verification |
+| Any dependency added/updated | `npx expo-doctor` clean (SDK compatibility, New Architecture) |
 | Styling-system change | Bundle build + visual check on a device/emulator — className on unregistered third-party components fails silently at runtime, not at build time |
 | Feature complete | Run the app and exercise the flow on a device/emulator |
 
@@ -242,6 +310,8 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
   conversation context.
 - **Respect project gates** — where a project's AGENTS.md requires user
   approval, stop and ask.
+- **Atomic git checkpoints:** commit after each working feature or
+  dependency change — clean, logical commits, never one giant dump at the end.
 - Trivial work (typo, single command, one obvious edit): do it directly, no ceremony.
 
 ---
@@ -265,6 +335,10 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
 | Pickers = real screens with native headers | RN `Modal` pickers stacked over navigation |
 | Forms = root-stack modals covering the tab bar | Tab-bar-hiding route lists |
 | State tradeoffs and risks honestly | Sycophancy; hide uncertainty |
+| `SafeAreaView` from `react-native-safe-area-context` | RN's built-in `SafeAreaView` (iOS-only) |
+| Local-date helpers for calendar dates | `new Date().toISOString().slice(0,10)` for local dates (IST shift bug) |
+| `{count > 0 ? <Text>{count}</Text> : null}` | `{count && <Text>...}` (raw `0` crashes Android) |
+| `npx expo-doctor` after dependency changes | Assuming SDK compatibility without checking |
 
 ---
 

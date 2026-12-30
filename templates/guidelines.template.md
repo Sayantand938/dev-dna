@@ -44,7 +44,8 @@ Where this file and the global docs conflict, this file wins.
 src/
 ├── app/            # Expo Router routes (thin re-exports of screens)
 ├── screens/        # one screen per file, ≤ 300 lines
-├── components/     # one widget per file, reusable
+├── components/     # ui/ = bespoke primitives (variant/size props);
+│                   # <feature>/ = feature-specific widgets, one per file
 ├── store/          # Zustand stores (server state + drafts)
 ├── data/           # repository interfaces + implementations + seed data
 ├── theme/          # tokens.json, runtime re-export, cssInterop registry
