@@ -27,6 +27,10 @@ Form screen (root-stack modal, sticky bottom Save, Cancel → back)
   Edit and Delete **with icons**. Delete always asks for confirmation.
   Edit/Delete **never** appear as standalone icons on the screen itself —
   they live only inside the kebab (same for "Remove" on editable line items).
+  The kebab dropdown **must close on outside tap** — render a full-screen
+  transparent backdrop `Pressable` as a sibling of the dropdown (both at
+  the same hierarchy level so z-index works), not just toggle-on-trigger.
+  A dropdown that stays open when tapping elsewhere on the screen is a bug.
 - **Form:** one screen for both create and edit (edit = same screen + `id`
   param). The Save button sits **inline at the end of the scrollable form
   content** — never a sticky footer (it clashes with the tab bar, FAB and
@@ -105,5 +109,6 @@ the flow in §3. The full form + `?select=1` contract gives: pick → not found
 | Per-screen hardcoded bottom padding | Shared clearance constant exported from the tab bar |
 | Merging results back through navigation params | Store write + `router.back()` |
 | Bare pencil/trash action icons on screens | Edit/Delete (and Remove) live only under the ⋮ kebab menu |
+| Kebab dropdown without outside-tap dismissal | Full-screen backdrop `Pressable` sibling that closes on tap |
 | Native `Alert.alert` for confirmations | Themed in-app `ConfirmDialog` (RN `Modal`, transparent, fade) — the system alert is light-themed platform UI that clashes with dark custom themes |
 | Sticky footer Save button on forms | Inline Save at the end of the scrollable form content |

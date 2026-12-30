@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.22 · **Date:** 2026-12-30
+> **Version:** 1.23 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.23 — Added trap #24 (fire-and-forget async mutations race with their
+>   inverses — undo/restore can silently lose when both are `void`ed; await
+>   or serialize). Added ux-patterns rule: kebab dropdowns must close on
+>   outside tap (full-screen backdrop Pressable sibling).
 > - 1.22 — Trap audit: added #21 (Fast Refresh delivers stale code/state/
 >   nothing — full reload after seed or module-init edits; remount before
 >   concluding a fix fails), #22 (full-replace repository updates wipe

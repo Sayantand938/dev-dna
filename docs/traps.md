@@ -246,6 +246,21 @@ here in the same format so the next project never pays twice.
   `pkill -f '819[9]'` instead of `pkill -f 8199`, or match by exact process
   name / use a PID file.
 
+### 24. Fire-and-forget async mutations race with their inverses (undo/restore)
+- **Symptom:** user triggers a mutation (e.g. grade a flashcard), then
+  immediately triggers its inverse (e.g. undo). The UI reflects the undo,
+  but on next app launch the original mutation is back — the inverse
+  silently lost. No error anywhere.
+- **Root cause:** both operations are `void`ed (fire-and-forget:
+  `void repo.update(...).catch(() => {})`). Async storage operations have
+  no ordering guarantee — the inverse can execute *before* the original
+  completes, then the original finishes and overwrites the inverse's work.
+  The UI has already moved on, so the failure is invisible.
+- **Fix:** never fire-and-forget two mutually-exclusive writes to the same
+  record. Either `await` the first mutation before enabling the inverse
+  (disable the undo button while a write is in flight), or serialize them
+  through a single queue/mutex so ordering is guaranteed.
+
 ## Data & Dates
 
 ### 13. Dates shift by one day in non-UTC timezones
