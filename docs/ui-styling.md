@@ -83,6 +83,7 @@ tokens.json ──▶ tailwind.config.js   (build-time: bg-surface, p-md, rounde
 |---|---|
 | All static layout: flex, padding, margin, gap, borders, radii, background & text colors from tokens, font sizes/weights, text transforms | — (pressed feedback goes in `className` as `active:` variants, see §7) |
 | Static arbitrary values: `rounded-[25%]`, `w-[52px]`, `tracking-[-0.5px]` | Animated values (`Animated.View` interpolations) |
+| Text decoration: `line-through`, `underline` — **confirmed working** via className on `<Text>` (device-verified, NativeWind 4.2 / css-interop 0.2) | |
 | Conditional static variants via ternary of full class strings | Per-record dynamic colors (e.g. `customer.color + '20'`) |
 | `contentContainerClassName` for ScrollView/FlatList content | Layout constants shared with JS logic (e.g. a `TAB_BAR_CLEARANCE` export) — **plain object style only, never a function** |
 | | Platform-specific shadows (`Platform.select`) and icon `color` props |
