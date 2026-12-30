@@ -32,6 +32,9 @@ Expo / React Native project.
   transitively-pulled packages), add an npm `overrides` pin in
   `package.json`. Do not normalize `--legacy-peer-deps` — it hides the
   conflict instead of fixing it.
+- **Cloud builds & releases:** EAS — `eas build` (build/sign in the cloud),
+  `eas submit` (store submission), `eas update` (over-the-air updates).
+  Check current Expo docs for CLI invocation.
 
 ## 3. Native Modules & SDK Preference
 

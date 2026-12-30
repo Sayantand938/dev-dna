@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.6 · **Date:** 2026-12-30
+> **Version:** 1.7 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.7 — Added "do not trust training data for SDK APIs" rule + EAS
+>   pointer (generalized from a project AGENTS.md); README now mandates
+>   project AGENTS.md files hold project-specific context only.
 > - 1.6 — Dedup pass: condensed §§2.6–2.8 to binding rules + pointers,
 >   merged duplicate performance section in the detailed doc, trimmed
 >   gotchas to one-liners pointing at traps.md.
@@ -89,6 +92,10 @@ standard pattern — do not build on top of it.
 ---
 
 ## 2. Expo & React Native guardrails
+
+- **Do not trust training data for SDK APIs.** Fast-moving SDKs (Expo
+  especially) ship breaking changes every release — check versioned
+  official docs before writing SDK-touching code; never answer from memory.
 
 ### 2.1 Navigation — Expo Router only
 - Use **file-based routing** (`app/` or `src/app/`); `_layout.tsx` files

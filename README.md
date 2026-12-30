@@ -53,6 +53,10 @@ stay discoverable inside the repo.
 
 - A project's own `AGENTS.md` **wins** over these docs on any conflict;
   otherwise these rules apply.
+- Project `AGENTS.md` files should hold **only project-specific context**
+  and point here — never copies of these global rules. New traps and
+  reusable rules found in a project get generalized into this repo
+  (traps → `docs/traps.md`, rules → `AGENTS.md` + the owning doc).
 - These docs are **binding guardrails**, not suggestions. Agents should
   re-read `AGENTS.md` at the start of each session.
 - When a rule changes, bump the version in `AGENTS.md` and note the change in
