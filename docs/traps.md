@@ -261,6 +261,25 @@ here in the same format so the next project never pays twice.
   (disable the undo button while a write is in flight), or serialize them
   through a single queue/mutex so ordering is guaranteed.
 
+### 36. Web search inputs show two clear icons
+- **Symptom:** a web `<input type="search">` with a custom clear button shows
+  two X icons when text is entered — often one native blue icon and one custom
+  icon.
+- **Root cause:** WebKit/Blink renders its native
+  `::-webkit-search-cancel-button` in addition to the app's own button. The
+  native decoration is separate from the input's ordinary appearance.
+- **Fix:** keep one accessible custom clear button and disable the native search
+  decorations in global CSS:
+  ```css
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  ```
+  Verify with a non-empty query in Chromium and WebKit. Keep the custom
+  button's accessible label and keyboard focus behavior.
+
 ## Data & Dates
 
 ### 13. Dates shift by one day in non-UTC timezones

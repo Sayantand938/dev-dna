@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.29 · **Date:** 2026-12-30
+> **Version:** 1.30 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.30 — Added trap #36 (web search inputs can show native and custom clear
+>   icons together — disable WebKit search cancel/decoration pseudo-elements
+>   when the app owns the clear button).
 > - 1.29 — Added trap #35 (custom fonts: `fontWeight` does nothing —
 >   weight must come from per-weight font files via `fontFamily`;
 >   name Tailwind fontFamily utilities distinctly from the built-in
