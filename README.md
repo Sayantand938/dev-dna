@@ -39,6 +39,7 @@ stay discoverable inside the repo.
 | File | What it covers |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | **Master guardrails.** Universal engineering rules, Expo/RN rules, UI styling rules, navigation & state patterns, data-layer pattern, verification gates, agent workflow. Start here. |
+| [`docs/traps.md`](docs/traps.md) | **Read before debugging.** Traps actually encountered and their verified fixes — silent styling failures, navigation context duplicates, build/toolchain issues, date shifts. Add new traps here when fixed. |
 | [`docs/expo-react-native.md`](docs/expo-react-native.md) | Detailed Expo & React Native architecture rules: Expo Router, CNG, native modules, `'use dom'`, modern SDK APIs, date/timezone safety, library stack, layout & accessibility, performance. |
 | [`docs/ui-styling.md`](docs/ui-styling.md) | Tailwind-classFirst styling with NativeWind: why className over StyleSheet, NativeWind vs Uniwind, setup, design-token single-source pattern, third-party component registration. |
 | [`docs/ux-patterns.md`](docs/ux-patterns.md) | Standard UX flows and navigation patterns: list → detail → form, pickers as real screens, root-stack modals, anti-patterns to avoid. |

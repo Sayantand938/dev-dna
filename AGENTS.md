@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.4 · **Date:** 2026-12-30
+> **Version:** 1.5 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -10,6 +10,8 @@
 > any project, any stack.
 >
 > **Changelog:**
+> - 1.5 — Added `docs/traps.md`: catalog of traps actually encountered with
+>   verified fixes (read before debugging); workflow rule pointing to it.
 > - 1.4 — Added mobile layout/touch/accessibility rules, modern SDK API rules
 >   (incl. date/timezone safety), recommended library stack, expo-doctor gate,
 >   performance discipline, atomic-commit rule; widened UI-kit ban list.
@@ -312,6 +314,9 @@ Screens ──▶ store/hooks (Zustand) ──▶ repository interfaces ──�
   approval, stop and ask.
 - **Atomic git checkpoints:** commit after each working feature or
   dependency change — clean, logical commits, never one giant dump at the end.
+- **Check `docs/traps.md` before debugging silent or bizarre failures** — it
+  catalogs traps already encountered, with verified fixes. When you fix a
+  new trap, document it there in the same format.
 - Trivial work (typo, single command, one obvious edit): do it directly, no ceremony.
 
 ---

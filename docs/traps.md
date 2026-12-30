@@ -1,0 +1,137 @@
+# Traps — Bugs We've Already Hit (and Their Verified Fixes)
+
+Every trap below was **actually encountered and fixed**, not collected from
+theory. Before debugging a silent or bizarre failure, scan this file first —
+past-us has already paid for this knowledge. When you hit a new trap, add it
+here in the same format so the next project never pays twice.
+
+**Format:** Symptom → what you observe · Root cause → why it happens · Fix → what to do
+
+---
+
+## Styling (NativeWind / css-interop)
+
+### 1. Function-valued `style` props are silently dropped when `className` is present
+- **Symptom:** A component with both `className` and `style={({ pressed }) => ...}`
+  loses everything the function returned — positions collapse (a floating
+  button loses its `bottom` offset and floats to the wrong place), pressed
+  feedback dies everywhere. **No build error, no type error.**
+- **Root cause:** css-interop replaces the `style` prop with its computed
+  className style in the final render (`{ ...props, ...possiblyAnimatedProps }`
+  in `render-component.js`); a function's contents are never merged into it.
+- **Fix:** pressed feedback → `active:` variant classes; dynamic constants
+  (offsets, shadows, per-record colors) → **plain object** `style` props;
+  conditional/disabled states → className ternaries. Never mix function
+  styles with `className`. (AGENTS.md §3 · ui-styling.md §7)
+
+### 2. `className` is silently ignored on third-party components
+- **Symptom:** `SafeAreaView`, `BlurView`, or any non-RN-core component
+  renders completely unstyled despite having a `className`. Bundle builds fine.
+- **Root cause:** NativeWind v4 only auto-processes React Native **core**
+  components; third-party components ignore the prop entirely.
+- **Fix:** register once with `cssInterop(Component, { className: 'style' })`
+  in a side-effect module imported by the root layout (ui-styling.md §6).
+  Standing rule: any new third-party component receiving a `className` gets
+  registered in the same PR.
+
+### 3. Types and bundle pass, but the app looks wrong on device
+- **Symptom:** `tsc` clean, `expo export` succeeds, app renders broken.
+- **Root cause:** traps 1 & 2 fail at **runtime only** — neither gate
+  exercises actual rendering.
+- **Fix:** styling-system changes require an on-device visual check before
+  "done" (verification gates, AGENTS.md §6). This gate exists because of
+  traps 1 & 2.
+
+### 4. NativeWind version & syntax traps
+- **Symptom:** v5 RC targets a different Expo SDK than the project's;
+  rem-string `borderRadius` misbehaves on versions < 4.2.7; `TS2882`
+  side-effect CSS import error; duplicate `className` JSX attribute.
+- **Fix:** pin **v4 stable ≥ 4.2.7**; add `declare module '*.css';` to
+  `nativewind-env.d.ts`; use `contentContainerClassName` for scroll content
+  (never a second `className` attribute); never adopt RCs without an
+  explicit SDK-compatibility check.
+
+## Navigation
+
+### 5. Theming and navigation state silently break
+- **Symptom:** dark theme not applied, navigation state behaves oddly, no
+  errors anywhere.
+- **Root cause:** installing `@react-navigation/*` directly alongside
+  `expo-router` creates **duplicate React contexts** — components read from
+  the wrong context.
+- **Fix:** import all navigation primitives (`ThemeProvider`, `DarkTheme`,
+  ...) from `expo-router` (its vendored fork); never install the standalone
+  package. (AGENTS.md §2.1)
+
+### 6. Content hides behind a floating tab bar; FAB/save button clashes with it
+- **Symptom:** list bottoms and FABs overlap the tab bar; form save buttons
+  collide with it.
+- **Root cause:** floating bars overlay content; per-screen magic padding
+  numbers drift out of sync with the bar's actual height.
+- **Fix:** export **one clearance constant** from the tab bar file and use it
+  everywhere; put forms on the **root stack as modals** so they cover the bar
+  naturally — never tab-bar-hiding route lists. (ux-patterns.md §2, §5)
+
+### 7. ScrollView refuses to scroll long content
+- **Symptom:** content is cut off at the viewport bottom; scrolling does
+  nothing.
+- **Root cause:** `flex: 1` on the content container caps it at viewport
+  height.
+- **Fix:** `flexGrow: 1` (not `flex: 1`) on `contentContainerStyle`.
+
+### 8. Modal-over-modal and param-merging navigation hacks
+- **Symptom:** back button misbehaves, animations inconsistent, parent form
+  state lost after picking/creating.
+- **Root cause:** RN `Modal` pickers stacked over navigation screens;
+  results merged back through route params (which can't serialize callbacks).
+- **Fix:** pickers are real pushed screens with native headers; cross-screen
+  results travel via a **draft store + serializable flags** (`?select=1`).
+  (ux-patterns.md §2–4)
+
+## Build & Toolchain
+
+### 9. `npm install` / `npx expo install` fails with ERESOLVE
+- **Symptom:** peer-dependency conflict between SDK-pinned versions and
+  transitively-pulled packages; installs fail until bypassed.
+- **Root cause:** a transitive dependency pulls a version incompatible with
+  the SDK's pin.
+- **Fix:** add an npm **`overrides`** pin in `package.json` for the
+  conflicting transitive package. Do **not** normalize `--legacy-peer-deps` —
+  it hides the conflict instead of fixing it. (AGENTS.md §2.2)
+
+### 10. Native build fails: "Unsupported class file major version"
+- **Symptom:** `npx expo run:android` fails with a class-file version error
+  (e.g. major version 71) — the installed JDK is too new for the Gradle
+  wrapper.
+- **Fix:** install a supported JDK (e.g. OpenJDK 21) and set `JAVA_HOME`
+  accordingly; or stay on Expo Go and verify via `expo export` + on-device
+  runs — saying so explicitly, never claiming a native change works without
+  a dev-client rebuild. (AGENTS.md §2.5)
+
+### 11. Metro connection issues
+- **Symptom:** `--tunnel` demands an Expo account login; the default port is
+  already in use; repeated red "No apps connected" lines in the terminal.
+- **Fix:** use `--lan` + `adb reverse tcp:<port> tcp:<port>`, then open
+  `exp://127.0.0.1:<port>` manually in Expo Go (more reliable than QR).
+  "No apps connected" only means no device has opened the project yet —
+  it is **not** an app error.
+
+## Data & Dates
+
+### 12. Dates shift by one day in non-UTC timezones
+- **Symptom:** a date that displayed correctly becomes "yesterday" the moment
+  date-only comparisons appear (search, filters, backend queries). In IST
+  (UTC+5:30), local midnight is 18:30 UTC of the **previous** day.
+- **Root cause:** deriving calendar dates from UTC
+  (`new Date().toISOString().slice(0, 10)`), or storing all-day entities as
+  UTC instants of local midnight — display round-trips fine, but any
+  date-only comparison (`slice(0,10)`, `WHERE date = ?`) reads the wrong day.
+- **Fix:** local-date helpers (`date-fns` / `Intl`) for display; store
+  all-day entities (appointments, birthdays, due dates) as local `YYYY-MM-DD`
+  date-only strings — especially **before** wiring a backend that filters by
+  date. (AGENTS.md §2.6)
+
+---
+
+*Add new traps here the moment they're fixed — symptom, root cause, fix.
+A trap documented is a trap never paid for twice.*
