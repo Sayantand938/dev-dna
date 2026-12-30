@@ -25,6 +25,8 @@ Form screen (root-stack modal, sticky bottom Save, Cancel → back)
   is the module's home; everything else is reachable from it.
 - **Detail:** back button top-left, kebab menu (⋮) top-right containing
   Edit and Delete **with icons**. Delete always asks for confirmation.
+  Edit/Delete **never** appear as standalone icons on the screen itself —
+  they live only inside the kebab (same for "Remove" on editable line items).
 - **Form:** one screen for both create and edit (edit = same screen + `id`
   param). Sticky bottom Save button; Cancel returns without saving.
 
@@ -100,3 +102,4 @@ the flow in §3. The full form + `?select=1` contract gives: pick → not found
 | Quick-create modals with a subset of fields | Full create screen with pre-filled params |
 | Per-screen hardcoded bottom padding | Shared clearance constant exported from the tab bar |
 | Merging results back through navigation params | Store write + `router.back()` |
+| Bare pencil/trash action icons on screens | Edit/Delete (and Remove) live only under the ⋮ kebab menu |
