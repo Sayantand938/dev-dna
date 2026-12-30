@@ -67,6 +67,22 @@ here in the same format so the next project never pays twice.
   `tokens.json`, single source of truth) and applied as
   `style={elevation.card}`. Never reach for `shadow-*` classNames.
 
+### 18. Long text in a flex row overlaps its sibling instead of wrapping
+- **Symptom:** a label/value row (`flex-row justify-between`) renders fine
+  with short values, but a long value (address, email) renders flush
+  against — or on top of — the label, and spills past the card's edge.
+  No error anywhere; short rows look perfect.
+- **Root cause:** React Native's default `flexShrink` is **0** (web CSS
+  defaults to 1). A `<Text>` with no flex constraint keeps its full
+  intrinsic single-line width, so `justify-between` cannot fit both
+  children — the value overlaps the label group and overflows the
+  container.
+- **Fix:** always constrain value texts in label/value rows: `flex-1`
+  (or `shrink`) + `text-right` + a left margin (`ml-md`). Long values
+  then wrap inside their share while short values stay right-aligned.
+  (Same reason a `DetailRow`-style component wraps its value in a
+  `flex-1` container with a `shrink` Text.)
+
 ## Navigation
 
 ### 6. Theming and navigation state silently break
