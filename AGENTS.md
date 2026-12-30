@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 1.28 · **Date:** 2026-12-30
+> **Version:** 1.29 · **Date:** 2026-12-30
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -14,6 +14,11 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 1.29 — Added trap #35 (custom fonts: `fontWeight` does nothing —
+>   weight must come from per-weight font files via `fontFamily`;
+>   name Tailwind fontFamily utilities distinctly from the built-in
+>   weight utilities to avoid `font-bold` collisions; splash-gate
+>   `useFonts` to avoid a system-font flash).
 > - 1.28 — Added trap #33 (white flash between screens on dark-themed
 >   apps — native root view defaults to white when `app.json` lacks
 >   `backgroundColor`; three-layer fix: app.json key +

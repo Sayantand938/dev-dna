@@ -473,6 +473,30 @@ classes. Don't burn time trying — use the escape hatch.
   `react-native-keyboard-controller` for any bottom-anchored input
   sheet.
 
+### 35. Custom fonts: fontWeight does nothing — weight must come from per-weight font files
+- **Symptom:** a bundled custom font renders every weight identically
+  (bold text looks regular), or Android falls back to the system font
+  for bold spans. No error anywhere.
+- **Root cause:** `fontWeight` asks the OS to synthesize or select a
+  weight of the *current* font family. Bundled custom fonts register
+  each weight as a **separate family name** (e.g.
+  `JetBrainsMono_400Regular` vs `JetBrainsMono_700Bold`) — there is no
+  weight axis for the OS to synthesize on Android, and iOS falls back
+  or synthesizes unpredictably.
+- **Fix:** load one file per weight (`useFonts` from
+  `@expo-google-fonts/<family>` or local TTFs) and set weight via
+  `fontFamily`, never `fontWeight`. Two supporting rules:
+  1. **Name the utilities distinctly.** In Tailwind/NativeWind,
+     `font-{key}` resolves against BOTH `theme.fontWeight` and
+     `theme.fontFamily` — naming a fontFamily token `bold` collides
+     with the built-in `font-bold` weight utility. Prefix custom
+     families (e.g. tokens `jbBold` → utility `font-jb-bold`) and
+     replace every `font-bold`/`font-semibold` usage.
+  2. **Splash-gate the load.** Hold `expo-splash-screen` until
+     `useFonts` resolves (`preventAutoHideAsync` at module level,
+     `hideAsync` when loaded) — otherwise the app renders in the
+     system font first, then visibly swaps.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
