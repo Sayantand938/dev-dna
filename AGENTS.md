@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.6 · **Date:** 2026-12-31
+> **Version:** 2.7 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,14 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.7 — Standardized the UI layer for all new Flutter apps: all UI code
+>   under `app/lib/ui/` (theme/, screens/, widgets/, utils/ + per-directory
+>   barrels), cross-directory imports via barrels (same-directory imports
+>   direct), and UI-wide tweaks centralized in token files / one route
+>   class (screens override colors only). Updated docs/app-architecture.md,
+>   docs/flutter.md §8, docs/ui-styling.md §2, templates/project-scaffold.md.
+>   Proven in Recall (worst screen: 14 imports → 7; every UI tweak became
+>   a one-file change).
 > - 2.6 — Added trap #10 (streams/futures created inside `build()` reset
 >   `StreamBuilder`/`FutureBuilder` to loading on every rebuild — create
 >   once in `initState`; prefer reactive streams for frequently-changing
@@ -158,6 +166,8 @@ retrievability — not a re-derived forgetting curve formula.
 - Route params must be **serializable primitives** (`String`, `int`). Complex
   state lives in Provider/Riverpod — never in route params.
 - Use typed route names as constants, never raw strings scattered across files.
+- App-wide navigation behavior (e.g. the page transition animation) is defined
+  in ONE central route class used at every push site — never per screen.
 
 ### 2.2 Platform channels & native code
 - Prefer pure-Dart packages over platform-channel packages when possible.
@@ -218,6 +228,9 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
   No CSS-className system; Flutter's widget composition is the styling system.
 - **Design tokens have a single source of truth** — a `AppColors` /
   `AppTheme` / `AppSpacing` constants file. Never hardcode hex values in widgets.
+- **Interactive metrics are tokens too** — button padding/radius in `AppTheme`
+  component themes, width limits in a layout tokens file. Screens override
+  colors only, never layout metrics — one-line central change restyles the app.
 - **Extract reusable styled widgets** — `AppButton`, `AppCard`, `AppInput` —
   instead of repeating long decoration chains across screens.
 - **Dark mode via `ThemeData.brightness`** — never hardcode light/dark colors
@@ -291,6 +304,11 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
   The other file that imports the engine.
 - **`app/lib/providers.dart`** — Riverpod provider definitions
   (`recallRepositoryProvider` + `appStateProvider`).
+- **`app/lib/ui/` — ALL UI code**: `theme/` (tokens + button metrics + width
+  limits), `screens/`, `widgets/`, `utils/`, plus `app_page_route.dart`
+  (central page transition). Each multi-file directory has a barrel;
+  cross-directory imports go through barrels, same-directory imports stay
+  direct (a file never imports its own directory's barrel).
 - **Reactivity is an explicit choice** — default: `watch*` methods return
   `Stream<T>`, UI uses `StreamBuilder` (fits data that changes without
   user action: time-based due cards, multi-device sync, background

@@ -66,14 +66,20 @@ my_app/
     │   │   └── seed_data.dart          # Demo/seed data
     │   ├── state/
     │   │   └── app_state.dart   # Thin passthrough — screens depend on this
-    │   ├── utils/
-    │   │   └── platform.dart    # isMobilePlatform, etc.
-    │   ├── widgets/             # Reusable UI components (one per file)
-    │   │   ├── app_card.dart
-    │   │   ├── app_dialogs.dart  # PC dialogs
-    │   │   ├── app_sheets.dart   # Mobile bottom sheets
-    │   │   └── <domain>/         # Domain-specific widgets
-    │   └── screens/             # Screen widgets (ConsumerWidget)
+    │   └── ui/                      # ALL UI code — one layer, clear boundary
+    │       ├── theme/               # Design tokens + theme.dart barrel
+    │       │   ├── app_colors.dart  # Color tokens (single source of truth)
+    │       │   ├── app_theme.dart   # ThemeData + button metrics (central)
+    │       │   ├── app_layout.dart  # Width limits (content/dialog max-width)
+    │       │   └── theme.dart       # Barrel
+    │       ├── screens/             # Screen widgets + screens.dart barrel
+    │       ├── widgets/             # Reusable UI + widgets.dart barrel
+    │       │   ├── app_card.dart
+    │       │   ├── app_dialogs.dart  # PC dialogs
+    │       │   ├── app_sheets.dart   # Mobile bottom sheets
+    │       │   └── <domain>/         # Domain widgets + own barrel
+    │       ├── utils/               # platform.dart, state mixins
+    │       └── app_page_route.dart  # App-wide page transition (one class)
     └── test/                     # flutter test — widget tests
 ```
 
@@ -87,7 +93,7 @@ my_app/
 | **AppState** | `app/lib/state/app_state.dart` | Thin passthrough. Holds a `RecallRepository` ref, exposes methods. Screens call `AppState` methods, never the repository directly. |
 | **Providers** | `app/lib/providers.dart` | Riverpod `Provider` definitions. `recallRepositoryProvider` (overridden at startup) + `appStateProvider`. |
 | **Swap point** | `app/lib/db_provider.dart` | **The OTHER file** that imports engine. Constructs `AppDatabase` + `FsrsService` + `DriftRecallRepository`, overrides provider in `ProviderScope`. |
-| **View** | `app/lib/screens/`, `app/lib/widgets/` | `ConsumerWidget` / `ConsumerStatefulWidget`. Watches `appStateProvider`. Calls `AppState` methods. **Zero engine imports.** |
+| **View** | `app/lib/ui/` (theme/, screens/, widgets/, utils/) | `ConsumerWidget` / `ConsumerStatefulWidget`. Watches `appStateProvider`. Calls `AppState` methods. **Zero engine imports.** |
 | **Engine** | `engine/lib/src/` | Pure Dart. Drift tables + `AppDatabase` (CRUD) + algorithm services (e.g. `FsrsService`). Zero Flutter, zero domain knowledge. |
 
 ## 4. Data Flow
@@ -343,21 +349,36 @@ To swap drift for Isar, or local SQLite for Supabase:
 ## 9. UI Pattern
 
 ```dart
-// app/lib/screens/home_screen.dart
+// app/lib/ui/screens/home_screen.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers.dart';
-import '../domain/models.dart';
+import '../../providers.dart';
+import '../../domain/models.dart';
+import '../theme/theme.dart';      // barrel — cross-directory import
+import '../widgets/widgets.dart';  // barrel — cross-directory import
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appState = ref.watch(appStateProvider);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
 
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final Stream<List<DeckInfo>> _decksStream;
+
+  @override
+  void initState() {
+    super.initState();
+    // Streams/futures are created ONCE in initState, never in build()
+    // (trap #10 — a new instance per build resets the builder to loading).
+    _decksStream = ref.read(appStateProvider).watchDecks();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: StreamBuilder<List<DeckInfo>>(
-        stream: appState.watchDecks(),
+        stream: _decksStream,
         builder: (context, snapshot) {
           if (!snapshot.hasData) return const DeckCardSkeleton();
           final decks = snapshot.data!;
@@ -369,13 +390,13 @@ class HomeScreen extends ConsumerWidget {
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddDeck(ref),
+        onPressed: _showAddDeck,
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  void _showAddDeck(WidgetRef ref) async {
+  Future<void> _showAddDeck() async {
     final name = await showTextInputDialog(context, title: 'New Deck');
     if (name != null) {
       await ref.read(appStateProvider).createDeck(name);
@@ -392,6 +413,13 @@ class HomeScreen extends ConsumerWidget {
   `FutureBuilder` + re-fetch after mutations if the project documented
   the Future-only choice)
 - **Zero** imports from `package:engine/` or `package:drift/` in any screen or widget
+- Cross-directory imports go through the directory's **barrel**
+  (`../theme/theme.dart`, `../widgets/widgets.dart`); files in the same
+  directory import each other directly — a file never imports its own
+  directory's barrel (import cycle)
+- UI-wide tweaks (button metrics, width limits, page transitions) are
+  centralized in `ui/theme/` + `ui/app_page_route.dart` — screens
+  override colors only, never layout metrics
 
 ## 10. Engine Package Pattern
 
@@ -481,6 +509,18 @@ class` has zero engine imports. The impl class is in the same file.
    If you need string IDs (e.g. for Supabase), the repository impl maps
    between them.
 
+10. **All UI code lives under `app/lib/ui/`.** `theme/` (design tokens +
+    button metrics + width limits), `screens/`, `widgets/`, `utils/`, plus
+    `app_page_route.dart` for the app-wide page transition. UI-wide tweaks
+    are one-file changes in these central files — screens override colors
+    only, never layout metrics.
+
+11. **Cross-directory imports go through barrels; same-directory imports
+    are direct.** Each multi-file directory has a barrel (`theme.dart`,
+    `screens.dart`, `widgets.dart`) exporting its files. A file never
+    imports its own directory's barrel (import cycle). Single-file modules
+    (`domain/models.dart`, `providers.dart`) are imported directly.
+
 ## 12. Scaffolding a New Project
 
 ```sh
@@ -513,6 +553,13 @@ cd ..
 
 # 7. Create providers + db_provider
 # app/lib/providers.dart + app/lib/db_provider.dart
+
+# 7b. Create UI layer + barrels
+# app/lib/ui/{theme,screens,widgets,utils}/
+# app/lib/ui/theme/{app_colors,app_theme,app_layout}.dart + theme.dart barrel
+# app/lib/ui/screens/screens.dart barrel + first screen
+# app/lib/ui/widgets/widgets.dart barrel
+# app/lib/ui/app_page_route.dart — central page-transition route class
 
 # 8. Create AGENTS.md at root pointing to dev-dna + this architecture
 ```

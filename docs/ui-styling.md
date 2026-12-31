@@ -24,17 +24,27 @@ hot-reloadable.
 Colors, spacing, radii, and font sizes must exist in **exactly one place**:
 
 ```
-lib/
+lib/ui/theme/
 ├── app_colors.dart      ← all color constants
-├── app_theme.dart       ← ThemeData built from AppColors
+├── app_theme.dart       ← ThemeData built from AppColors + component
+│                          themes (button padding/radius live HERE)
+├── app_layout.dart      ← width limits (content/dialog max-width)
 ├── app_spacing.dart     ← padding/margin constants (optional)
-└── app_text.dart        ← TextStyle constants (optional)
+└── theme.dart           ← barrel — other directories import this
 ```
 
 - `AppColors` holds every color as a `static const Color`.
 - `AppTheme` builds `ThemeData` from `AppColors` — both light and dark.
 - Widgets read colors via `AppColors.xxx` or `Theme.of(context).colorScheme.xxx`.
 - **Never** hardcode `Color(0xFF...)` inline in widget build methods.
+- **Interactive metrics are tokens too** — button padding/radius go in
+  `AppTheme`'s component themes (`filledButtonTheme`,
+  `outlinedButtonTheme`, …), content and dialog max-widths in
+  `app_layout.dart`. Screens override **colors** per-widget, never layout
+  metrics — a one-line change in the token file restyles the whole app.
+- **App-wide behavior lives in one central place** — e.g. the page
+  transition animation in a single route class (`ui/app_page_route.dart`)
+  used at every navigation call site, not configured per screen.
 
 Example:
 ```dart
@@ -79,8 +89,8 @@ adopt pre-styled UI kits — the project owns its component library and design
 language.
 
 - When a pattern repeats (buttons, inputs, cards, badges, search bars),
-  extract it as a **project-owned** widget in `lib/widgets/` or
-  `lib/components/`.
+  extract it as a **project-owned** widget in `lib/ui/widgets/` (or
+  `lib/components/` for single-package apps).
 - Primitives get clean **`variant`/`size` props** — never repeat long
   decoration chains across screens.
 - **Read the project's design language doc and tokens before creating UI.**

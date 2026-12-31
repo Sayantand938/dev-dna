@@ -144,7 +144,7 @@ flutter:
 **Create directory structure:**
 ```sh
 cd app
-mkdir -p lib/domain lib/data lib/state lib/screens lib/widgets lib/utils
+mkdir -p lib/domain lib/data lib/state lib/ui/theme lib/ui/screens lib/ui/widgets lib/ui/utils
 ```
 
 **Create `app/lib/domain/models.dart`** — pure Dart domain types:
@@ -251,11 +251,38 @@ Widget buildApp({required Widget home}) {
 }
 ```
 
+**Create the UI layer + barrels** (all UI code lives under `lib/ui/`):
+```sh
+# Token files — design tokens are the single source of truth:
+#   lib/ui/theme/app_colors.dart   (all colors)
+#   lib/ui/theme/app_theme.dart    (ThemeData + button padding/radius via
+#                                   filledButtonTheme/outlinedButtonTheme)
+#   lib/ui/theme/app_layout.dart   (content/dialog max-width limits)
+#   lib/ui/theme/theme.dart        (barrel):
+#     library;
+#     export 'app_colors.dart';
+#     export 'app_layout.dart';
+#     export 'app_theme.dart';
+
+# lib/ui/screens/home_screen.dart (first ConsumerWidget screen) +
+# lib/ui/screens/screens.dart barrel:
+#   library;
+#   export 'home_screen.dart';
+
+# lib/ui/widgets/widgets.dart barrel — add one export line per widget file
+#   as you create them (library; export 'app_card.dart'; …)
+
+# lib/ui/app_page_route.dart — central route class defining the app-wide
+#   page transition; use it at EVERY Navigator.push call site instead of
+#   MaterialPageRoute, so the transition is a one-file change.
+```
+
 **Update `app/lib/main.dart`:**
 ```dart
 import 'package:flutter/material.dart';
 import 'db_provider.dart';
-import 'screens/home_screen.dart';
+import 'ui/screens/screens.dart';  // barrel
+import 'ui/theme/theme.dart';      // barrel — tokens + button metrics
 
 void main() => runApp(buildApp(home: const HomeScreen()));
 ```
@@ -282,6 +309,9 @@ Domain-driven repository pattern. See dev-dna:
 - `app/lib/domain/` — pure Dart domain models, zero imports
 - `app/lib/data/` — repository interface + impl (maps engine↔domain)
 - `app/lib/state/` — AppState thin passthrough
+- `app/lib/ui/` — ALL UI code (theme/ tokens + button metrics + width limits,
+  screens/, widgets/, utils/, app_page_route.dart) with per-directory
+  barrels; cross-directory imports via barrels, same-directory direct
 - `app/lib/db_provider.dart` — swap point (only 2 files import engine)
 - Data flow: UI → AppState → Repository → Engine → Database
 
@@ -317,7 +347,8 @@ When adding the first domain (e.g. `Customer`):
 - [ ] Run `dart run build_runner build` in engine
 - [ ] `app/lib/data/myapp_repository.dart` — add interface methods + impl
 - [ ] `app/lib/state/app_state.dart` — add passthrough methods
-- [ ] `app/lib/screens/customer_screen.dart` — ConsumerWidget UI
+- [ ] `app/lib/ui/screens/customer_screen.dart` — ConsumerWidget UI
+- [ ] Add the screen to the `app/lib/ui/screens/screens.dart` barrel
 - [ ] Verify: `dart test` in engine, `flutter analyze` in app
 - [ ] Verify: `grep -rln "package:myapp_engine" app/lib/` returns only
       `db_provider.dart` and `data/myapp_repository.dart`

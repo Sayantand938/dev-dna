@@ -111,3 +111,23 @@ Battle-tested defaults:
   area. Use `InkWell` or `GestureDetector` with visual pressed feedback.
 - **Semantics:** provide `Semantics` labels for screen readers on icon-only
   buttons and custom widgets.
+
+## 8. Imports & Code Organization
+
+- **Barrel files for cross-directory imports.** Each multi-file directory
+  has a barrel (e.g. `widgets/widgets.dart` full of `export` directives);
+  other directories import the barrel instead of 5-10 individual files.
+  Adding a new file to the directory = one new export line, zero import
+  churn elsewhere.
+- **Same-directory imports stay direct.** A file never imports its own
+  directory's barrel — that creates an import cycle. Sibling files import
+  each other by name.
+- **Single-file modules are imported directly** (`domain/models.dart`,
+  `providers.dart`) — no barrel needed for one file.
+- **App-wide behavior lives in one central place** — page transitions in
+  a single route class used at every push site, button metrics in
+  `ThemeData` component themes, width limits in a layout tokens file.
+  Screens override colors only; a one-line central change restyles or
+  re-animates the whole app. (Proven in Recall: a `ui/` layer + barrels
+  cut the worst screen from 14 imports to 7, and every UI tweak became a
+  one-file change.)
