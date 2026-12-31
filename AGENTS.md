@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.5 · **Date:** 2026-12-31
+> **Version:** 2.6 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,11 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.6 — Added trap #10 (streams/futures created inside `build()` reset
+>   `StreamBuilder`/`FutureBuilder` to loading on every rebuild — create
+>   once in `initState`; prefer reactive streams for frequently-changing
+>   data). Condensed rule added to Section 2.3, detail in
+>   `docs/flutter.md` §4.
 > - 2.1 — Added `docs/app-architecture.md`: monorepo MVVM + Riverpod pattern
 >   (pure Dart `engine/` + Flutter `app/`, path dependency, facade, Riverpod
 >   providers) as the **default architecture for all new Flutter apps**.
@@ -164,6 +169,8 @@ retrievability — not a re-derived forgetting curve formula.
 ### 2.3 State management
 - **Riverpod** (`flutter_riverpod`) is the **default** for all new apps.
   Use `Provider` + `StreamBuilder` for reactive data from repository streams.
+  Create the stream/future ONCE in `initState`, never in `build()` — a new
+  instance per build resets the builder to loading (trap #10).
   Use `NotifierProvider` + immutable state classes with `copyWith` only when
   you need client-side mutable state (form drafts, UI state).
 - **Provider** (`provider` package) only for legacy apps already using it.

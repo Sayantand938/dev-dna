@@ -161,6 +161,30 @@ here in the same format so the next project never pays twice.
   restores a silently corrupted state (found when a revlog captured
   state/due/stability but not the learning `step`).
 
+### 10. Streams/futures created inside `build()` reset builders to loading on every rebuild
+- **Symptom:** skeleton loaders flash or reappear *after* content has
+  already loaded; a list blanks out and pops back in while typing in a
+  search field; a screen shows its loading spinner again for data that
+  loaded moments ago. No error anywhere — it looks like the data source
+  is slow or flaky.
+- **Root cause:** the `Stream`/`Future` handed to `StreamBuilder` /
+  `FutureBuilder` is created **inside `build()`** (e.g.
+  `stream: repo.watchItems()`). Every rebuild calls the factory again,
+  producing a NEW async object — the builder detects the changed
+  instance, unsubscribes, and returns to its waiting state. Loading
+  state is tied to object identity, not to whether data has ever
+  arrived, so any rebuild (keystroke, theme change, parent setState)
+  re-triggers the loading UI.
+- **Fix:** create the stream/future ONCE and cache it in State — a
+  `late final` field assigned in `initState` — and pass the cached
+  instance to the builder. The loading UI then shows only until the
+  FIRST emission and never resets on rebuilds. Second half of the same
+  trap: for data that changes often (counts, stats, lists under active
+  writes), prefer a reactive stream from the data layer (e.g. drift
+  `select(...).watch()` or `customSelect(..., readsFrom: {...}).watch()`)
+  over one-shot futures — it re-emits on every write, so views stay
+  fresh without refetching and without ever flashing a skeleton again.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.

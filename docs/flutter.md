@@ -53,6 +53,12 @@ Flutter / Dart project.
   canonicalized and skip rebuilds entirely.
 - Keep `build()` methods pure — no side effects, no network calls, no heavy
   computation. Move work to `initState`, controllers, or services.
+- Create streams/futures for `StreamBuilder`/`FutureBuilder` ONCE in
+  `initState` (a `late final` field), never inside `build()` — a fresh
+  instance per build resets the builder to its loading state on every
+  rebuild (skeleton flash, content pop-in; see `traps.md` #10). For
+  frequently-changing data, prefer reactive streams from the data layer
+  over one-shot futures so views re-emit on writes instead of refetching.
 - Use `RepaintBoundary` around expensive-to-paint subtrees that change
   independently.
 - After adding native dependencies, do a real build
