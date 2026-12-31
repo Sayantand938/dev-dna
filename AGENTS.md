@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.0 · **Date:** 2026-12-31
+> **Version:** 2.1 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.1 — Added `docs/app-architecture.md`: monorepo MVVM + Riverpod pattern
+>   (pure Dart `engine/` + Flutter `app/`, path dependency, facade, Riverpod
+>   providers) as the **default architecture for all new Flutter apps**.
+>   Updated Section 5 to reference it. Added `templates/project-scaffold.md`.
 > - 2.0 — **Breaking:** Removed all Expo/React Native content. Stack focus
 >   shifted to Flutter/Dart. Rewrote Sections 2-6 and 8 for Flutter.
 >   Replaced `docs/expo-react-native.md` with `docs/flutter.md`. Rewrote
@@ -158,9 +162,12 @@ retrievability — not a re-derived forgetting curve formula.
   platforms before installing.
 
 ### 2.3 State management
-- **Provider** for simple app state, **Riverpod** for complex/testable state.
-- Never put business logic in widgets — use controllers/services/repositories.
+- **Riverpod** (`flutter_riverpod`) is the **default** for all new apps.
+  Use `NotifierProvider` + immutable state classes with `copyWith`.
+- **Provider** (`provider` package) only for legacy apps already using it.
+- Never put business logic in widgets — use providers/notifiers/repositories.
 - Keep `setState` for local, ephemeral widget state only.
+- Full pattern: [app-architecture.md](docs/app-architecture.md).
 
 ### 2.4 Performance & verification
 - Use `ListView.builder` / `SliverList` for large lists, never `ListView` with
@@ -185,10 +192,11 @@ retrievability — not a re-derived forgetting curve formula.
 - Full detail: [flutter.md](docs/flutter.md).
 
 ### 2.7 Recommended library stack
-- State: `provider` or `flutter_riverpod`
+- State: `flutter_riverpod` (default) · `provider` (legacy only)
 - Local DB: `drift` (SQLite) · `shared_preferences` (simple key-value)
 - Navigation: `go_router`
 - HTTP: `dio` or `http`
+- Backend: `supabase_flutter` (remote)
 - Full detail: [flutter.md §7](docs/flutter.md).
 
 ---
@@ -247,23 +255,33 @@ Form screen (full page, Save at bottom, Cancel → back)
 
 ---
 
-## 5. Data layer pattern (frontend/backend decoupling)
+## 5. App architecture (DEFAULT for all new Flutter apps)
 
-Full detail: [`docs/data-layer.md`](docs/data-layer.md).
+Full detail: [`docs/app-architecture.md`](docs/app-architecture.md).
+
+**Monorepo: pure Dart `engine/` + Flutter `app/`, connected by path dependency.**
 
 ```
-Screens ──▶ Provider/Riverpod ──▶ repository interfaces ──▶ implementation
-                                            ├── InMemory (dev)
-                                            ├── Drift/SQLite (local)
-                                            └── REST/GraphQL  (remote)
+UI (ConsumerWidget) ──▶ Riverpod Providers ──▶ Engine Facade ──▶ Repositories ──▶ Database
+                                                                 ├── InMemory (dev/default)
+                                                                 ├── Supabase (remote)
+                                                                 └── Drift/SQLite (local)
 ```
 
-- Screens call provider/state notifiers only; **one state file per data domain**
-  may import the repository. Screens never import repository instances.
+- **`engine/`** — pure Dart package. All models, repositories, database
+  abstraction, business logic. Zero Flutter imports. Tested with `dart test`.
+- **`app/`** — Flutter app. Dumb UI + Riverpod providers. Imports engine
+  via `path: ../engine`. Only `app/lib/providers/` files import the engine.
+- **Facade** — single entry point (`MyAppEngine`). App never touches
+  repositories or database directly.
+- **Swap point** — one file: `app/lib/providers/engine_provider.dart`.
+  Change `InMemoryDatabase()` → `SupabaseDatabase()` and nothing else.
 - All repository methods are **async** and return domain entities.
-- Backend swap = implement the interface + edit the wiring line in each state file.
-- Errors are thrown by implementations; UI surfaces them consistently.
-- Seed/demo data lives apart from the implementation.
+- CRUD semantics: `create` throws on duplicate, `update` throws on missing,
+  `delete` returns bool, `upsert` is convenience.
+- Errors are thrown by implementations; providers catch and expose via state.
+- Simpler single-package alternative for trivial apps:
+  [`docs/data-layer.md`](docs/data-layer.md).
 
 ---
 
@@ -304,9 +322,15 @@ Screens ──▶ Provider/Riverpod ──▶ repository interfaces ──▶ im
 
 | DO | DON'T |
 |---|---|
+| Use monorepo: pure Dart `engine/` + Flutter `app/` | Put business logic in the Flutter app |
+| Use Riverpod `NotifierProvider` + immutable state | Use `setState` for app-wide state |
+| Let only `app/lib/providers/` import the engine | Import engine/repository in UI widgets |
+| Use `path: ../engine` dependency | Copy-paste code between engine and app |
+| Use `create`/`update`/`delete` CRUD semantics | Use ambiguous `save()` that does everything |
+| Swap backend via one provider file | Scatter backend calls across the app |
 | Use `go_router` or Navigator 2.0 for routing | Scatter raw route name strings across files |
 | Keep route params serializable primitives | Pass callbacks/objects in route params |
-| Put cross-screen state in Provider/Riverpod | Merge results back through navigation params |
+| Put cross-screen state in Riverpod | Merge results back through navigation params |
 | Use `const` constructors everywhere possible | Skip `const` on immutable widgets |
 | Style via `ThemeData` + token constants | Hardcode hex colors in widgets |
 | Extract reusable styled widgets | Repeat long decoration chains inline |

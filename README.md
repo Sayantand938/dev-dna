@@ -37,13 +37,15 @@ stay discoverable inside the repo.
 
 | File | What it covers |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | **Master guardrails.** Universal engineering rules, Flutter rules, UI styling rules, navigation & state patterns, data-layer pattern, verification gates, agent workflow. Start here. |
+| [`AGENTS.md`](AGENTS.md) | **Master guardrails.** Universal engineering rules, Flutter rules, UI styling rules, navigation & state patterns, app architecture, verification gates, agent workflow. Start here. |
+| [`docs/app-architecture.md`](docs/app-architecture.md) | **DEFAULT architecture for new Flutter apps.** Monorepo MVVM + Riverpod: pure Dart `engine/` + Flutter `app/`, path dependency, facade pattern, Riverpod providers, swappable data source. |
 | [`docs/traps.md`](docs/traps.md) | **Read before debugging.** Traps actually encountered and their verified fixes — async races, date shifts, hot reload staleness, shell pitfalls. Add new traps here when fixed. |
 | [`docs/flutter.md`](docs/flutter.md) | Detailed Flutter architecture rules: navigation, platform channels, state management, performance, date/timezone safety, library stack, layout & accessibility. |
 | [`docs/ui-styling.md`](docs/ui-styling.md) | Flutter-native styling: ThemeData, design tokens, custom components, dark mode, shadows & gradients, typography. |
 | [`docs/ux-patterns.md`](docs/ux-patterns.md) | Standard UX flows and navigation patterns: list → detail → form, pickers as real screens, anti-patterns to avoid. |
-| [`docs/data-layer.md`](docs/data-layer.md) | Frontend/backend decoupling: async repository interfaces, Provider/Riverpod state layout, swapping in persistent storage later. |
+| [`docs/data-layer.md`](docs/data-layer.md) | Simpler single-package data-layer pattern for trivial apps. For full apps, see `app-architecture.md`. |
 | [`docs/device-automation.md`](docs/device-automation.md) | Driving a running Flutter app on a real device from an agent session — Marionette MCP Flutter lane. |
+| [`templates/project-scaffold.md`](templates/project-scaffold.md) | Step-by-step checklist for scaffolding a new project with the default architecture. |
 | [`templates/specs.template.md`](templates/specs.template.md) | Client-facing spec-sheet template: feature checklist with status legend and a client review checklist. |
 | [`templates/guidelines.template.md`](templates/guidelines.template.md) | Project dev-guidelines template that points back at these global docs. |
 
