@@ -141,6 +141,26 @@ here in the same format so the next project never pays twice.
   the content is legitimately tall. For horizontal chip rows, wrap the
   `Row` in `SingleChildScrollView(scrollDirection: Axis.horizontal)`.
 
+### 9. Multi-write operations without a transaction corrupt state on crash
+- **Symptom:** a two-step write (e.g., update a row + append a history/log
+  entry) runs as separate statements. If the process dies between them —
+  crash, OS kill, battery death — the database is left inconsistent: the
+  row is updated but the log entry is missing (or vice versa). No error
+  is ever shown; the corruption surfaces only later (undo impossible,
+  counts wrong, history gaps, negative counters on the next inverse
+  operation).
+- **Root cause:** each statement commits independently. SQLite guarantees
+  atomicity only within an explicit transaction — "update A then insert
+  B" without one is two separate commits.
+- **Fix:** wrap every multi-write operation in a single transaction
+  (`db.transaction(() async { ... })` in drift). Rule of thumb: if an
+  operation's writes must succeed or fail together, they share one
+  transaction. Second half of the same trap: if a log entry exists to
+  make an operation reversible (undo), it must snapshot EVERY mutable
+  field the operation touches — a missing snapshot field means undo
+  restores a silently corrupted state (found when a revlog captured
+  state/due/stability but not the learning `step`).
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
