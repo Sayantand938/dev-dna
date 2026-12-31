@@ -55,6 +55,21 @@ here in the same format so the next project never pays twice.
   Document which fields each editor owns; never let an editor silently
   own the whole record by default.
 
+### 7. Async gap leaves a submitting/loading flag stuck true
+- **Symptom:** an awaited call (save, review, delete) throws once — and
+  from then on every button on the screen is dead. All handlers
+  early-return, swipes/keys do nothing, the screen looks frozen. No
+  visible error unless you read the console.
+- **Root cause:** the pattern `setState(flag = true)` → `await` →
+  reset the flag only on the success path. The exception skips the
+  reset, so the flag stays true forever and every guard
+  (`if (flag) return;`) blocks all further input.
+- **Fix:** always reset the flag in `finally`, and surface the error
+  (SnackBar) in `catch`. Better: extract a reusable guard — a State
+  mixin that owns the flag and wraps actions in try/catch/finally
+  (`runGuarded(action, errorLabel)`), so no screen can reintroduce
+  the trap.
+
 ## Data & Dates
 
 ### 4. Dates shift by one day in non-UTC timezones
@@ -107,6 +122,24 @@ here in the same format so the next project never pays twice.
   (navigate away and back, or restart) to flush preserved state before
   concluding the new code is broken. Verify fixes on fresh state, not on a
   reload-surviving screen.
+
+## Flutter & UI
+
+### 8. Column inside a bottom sheet overflows ("RenderFlex overflowed by N pixels on the bottom")
+- **Symptom:** yellow-and-black stripes / a rendering-library exception
+  pointing at a `Column` inside `showModalBottomSheet` content (e.g. a
+  picker with many fixed-height rows). Content is cut off at the bottom.
+- **Root cause:** without `isScrollControlled: true`, a modal bottom
+  sheet caps its height at roughly half the screen. A
+  `Column(mainAxisSize: MainAxisSize.min)` cannot shrink children that
+  have intrinsic heights — when the rows plus header exceed the cap,
+  the flex overflows. The same trap hits horizontal `Row`s of chips on
+  narrow screens.
+- **Fix:** wrap the scrollable part in
+  `Flexible(child: SingleChildScrollView(child: Column(...)))` so it
+  scrolls when space is tight, and pass `isScrollControlled: true` when
+  the content is legitimately tall. For horizontal chip rows, wrap the
+  `Row` in `SingleChildScrollView(scrollDirection: Axis.horizontal)`.
 
 ---
 
