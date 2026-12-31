@@ -154,14 +154,11 @@ here in the same format so the next project never pays twice.
 - **Root cause:** a VM service alone is not enough — the app must install
   `MarionetteBinding` before `runApp`. Custom UI libraries also need their
   Marionette integration, or their controls will not appear in the tree.
-- **Fix:** add `marionette_flutter` and call
-  `MarionetteBinding.ensureInitialized()` at the start of debug `main()`.
-  For `material_ui`, also add `marionette_material` and pass
-  `const MarionetteConfiguration().withMaterialUi()` instead. Enable
-  `enableSessionReports` when saved screenshots/step logs are wanted. After
-  changing dependencies or binding setup, fully restart `flutter run` — hot
-  reload does not install a new binding — then connect to the new VM service
-  URI using the connector's current `uri` argument.
+- **Fix:** follow **Quick start — from zero to connected** in
+  [device-automation.md](device-automation.md): install the binding and any
+  custom-UI integration, fully restart `flutter run`, copy the new VM service
+  URI, and connect with the connector's current `uri` argument. Use that
+  guide's troubleshooting table for missing controls or screenshot failures.
 
 ## Flutter & UI
 

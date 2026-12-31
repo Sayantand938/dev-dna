@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.12 · **Date:** 2026-12-31
+> **Version:** 2.13 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,8 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.13 — Expanded device-automation into a copy-paste Marionette connection
+>   guide with current connector arguments, verification steps, and troubleshooting.
 > - 2.12 — Added trap #12 (Marionette requires app-side binding initialization)
 >   and corrected the device-automation prerequisite and connect argument.
 > - 2.11 — Added a task→doc router table inside this file (after the
