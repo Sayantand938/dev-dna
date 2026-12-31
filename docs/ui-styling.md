@@ -5,6 +5,16 @@ Flutter project.
 
 ---
 
+## Contents
+
+- [1. Flutter's styling system](#1-flutters-styling-system)
+- [2. Design tokens — single source of truth](#2-design-tokens--single-source-of-truth)
+- [3. Dark mode](#3-dark-mode)
+- [4. Custom components — no UI kits](#4-custom-components--no-ui-kits)
+- [5. Shadows & gradients](#5-shadows--gradients)
+- [6. Typography](#6-typography)
+- [7. Anti-patterns](#7-anti-patterns)
+
 ## 1. Flutter's styling system
 
 Flutter doesn't use CSS or className utilities. Styling is done through:

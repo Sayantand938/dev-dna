@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.9 · **Date:** 2026-12-31
+> **Version:** 2.10 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.10 — Added in-file tables of contents (GitHub anchor links) to all
+>   substantial docs: this file, app-architecture.md, flutter.md,
+>   ui-styling.md, ux-patterns.md, data-layer.md, traps.md, and
+>   templates/project-scaffold.md. Short docs and indexes unchanged.
 > - 2.9 — Added navigation indexes: root `INDEX.md` (repo map + reading
 >   order), `docs/INDEX.md` (per-topic map with when-to-read), and
 >   `templates/INDEX.md`; README links to all three. No rule changes.
@@ -96,6 +100,35 @@
 > - 1.0 — Initial release.
 
 ---
+
+## Contents
+
+- [1. Universal engineering guardrails (any project)](#1-universal-engineering-guardrails-any-project)
+  - [1.1 Read before you act](#11-read-before-you-act)
+  - [1.2 Minimal, scoped changes](#12-minimal-scoped-changes)
+  - [1.3 Audit for hacky patches — standard approaches only](#13-audit-for-hacky-patches--standard-approaches-only)
+  - [1.4 File & module hygiene](#14-file--module-hygiene)
+  - [1.5 Frontend / backend decoupling](#15-frontend--backend-decoupling)
+  - [1.6 Prove it worked](#16-prove-it-worked)
+  - [1.6b Use library internals for optimization — don't reimplement](#16b-use-library-internals-for-optimization--dont-reimplement)
+  - [1.7 Honest communication](#17-honest-communication)
+- [2. Flutter guardrails](#2-flutter-guardrails)
+  - [2.1 Navigation](#21-navigation)
+  - [2.2 Platform channels & native code](#22-platform-channels--native-code)
+  - [2.3 State management](#23-state-management)
+  - [2.4 Performance & verification](#24-performance--verification)
+  - [2.5 Modern APIs & date safety](#25-modern-apis--date-safety)
+  - [2.6 Mobile layout, touch & accessibility](#26-mobile-layout-touch--accessibility)
+  - [2.7 Recommended library stack](#27-recommended-library-stack)
+- [3. UI styling — Flutter native](#3-ui-styling--flutter-native)
+- [4. Navigation & state patterns (proven patterns — reuse them)](#4-navigation--state-patterns-proven-patterns--reuse-them)
+  - [4.1 Cross-screen results travel via shared state](#41-cross-screen-results-travel-via-shared-state)
+  - [4.2 Forms & pickers are full screens](#42-forms--pickers-are-full-screens)
+  - [4.3 Standard UX flow per module](#43-standard-ux-flow-per-module)
+- [5. App architecture (DEFAULT for all new Flutter apps)](#5-app-architecture-default-for-all-new-flutter-apps)
+- [6. Verification gates (run before declaring done)](#6-verification-gates-run-before-declaring-done)
+- [7. Agent workflow rules](#7-agent-workflow-rules)
+- [8. Quick reference — DO / DON'T](#8-quick-reference--do--dont)
 
 ## 1. Universal engineering guardrails (any project)
 

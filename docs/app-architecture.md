@@ -6,6 +6,24 @@
 
 ---
 
+## Contents
+
+- [1. Core Principle](#1-core-principle)
+- [2. Directory Structure](#2-directory-structure)
+- [3. Layer Responsibilities](#3-layer-responsibilities)
+- [4. Data Flow](#4-data-flow)
+- [5. Domain Models Pattern](#5-domain-models-pattern)
+- [6. Repository Pattern](#6-repository-pattern)
+  - [Interface (domain types only)](#interface-domain-types-only)
+  - [Implementation (maps engine ↔ domain)](#implementation-maps-engine--domain)
+- [7. AppState Pattern](#7-appstate-pattern)
+- [8. Riverpod Wiring](#8-riverpod-wiring)
+- [9. UI Pattern](#9-ui-pattern)
+- [10. Engine Package Pattern](#10-engine-package-pattern)
+- [11. Hard Rules](#11-hard-rules)
+- [12. Scaffolding a New Project](#12-scaffolding-a-new-project)
+- [13. When to Use This vs. Simpler Patterns](#13-when-to-use-this-vs-simpler-patterns)
+
 ## 1. Core Principle
 
 **Domain models live in the app, not the engine. The repository interface

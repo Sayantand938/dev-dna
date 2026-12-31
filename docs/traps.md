@@ -12,6 +12,26 @@ here in the same format so the next project never pays twice.
 
 ---
 
+## Contents
+
+- [Shell & Process](#shell--process)
+  - [1. `pkill -f` matches its own command line and kills your own shell](#1-pkill--f-matches-its-own-command-line-and-kills-your-own-shell)
+- [Async & Data](#async--data)
+  - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
+  - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
+  - [7. Async gap leaves a submitting/loading flag stuck true](#7-async-gap-leaves-a-submittingloading-flag-stuck-true)
+- [Data & Dates](#data--dates)
+  - [4. Dates shift by one day in non-UTC timezones](#4-dates-shift-by-one-day-in-non-utc-timezones)
+- [Web](#web)
+  - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
+- [Hot Reload (Flutter)](#hot-reload-flutter)
+  - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
+- [Flutter & UI](#flutter--ui)
+  - [8. Column inside a bottom sheet overflows ("RenderFlex overflowed by N pixels on the bottom")](#8-column-inside-a-bottom-sheet-overflows-renderflex-overflowed-by-n-pixels-on-the-bottom)
+  - [9. Multi-write operations without a transaction corrupt state on crash](#9-multi-write-operations-without-a-transaction-corrupt-state-on-crash)
+  - [10. Streams/futures created inside `build()` reset builders to loading on every rebuild](#10-streamsfutures-created-inside-build-reset-builders-to-loading-on-every-rebuild)
+  - [11. Flutter desktop apps stretch content full-width on large monitors](#11-flutter-desktop-apps-stretch-content-full-width-on-large-monitors)
+
 ## Shell & Process
 
 ### 1. `pkill -f` matches its own command line and kills your own shell

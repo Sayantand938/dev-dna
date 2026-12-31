@@ -10,6 +10,15 @@ repository contract and decoupling rules.
 
 ---
 
+## Contents
+
+- [1. Architecture](#1-architecture)
+- [2. Repository interface rules](#2-repository-interface-rules)
+- [3. State layout](#3-state-layout)
+  - [With Riverpod (the pattern):](#with-riverpod-the-pattern)
+- [4. Swapping in a real backend](#4-swapping-in-a-real-backend)
+- [5. Seed / demo data](#5-seed--demo-data)
+
 ## 1. Architecture
 
 ```

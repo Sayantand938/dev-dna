@@ -5,6 +5,17 @@ Flutter / Dart project.
 
 ---
 
+## Contents
+
+- [1. Navigation](#1-navigation)
+- [2. Platform Channels & Native Code](#2-platform-channels--native-code)
+- [3. State Management](#3-state-management)
+- [4. Performance & Verification](#4-performance--verification)
+- [5. Modern APIs & Date Safety](#5-modern-apis--date-safety)
+- [6. Recommended Library Stack](#6-recommended-library-stack)
+- [7. Layout (Mobile & Desktop), Touch & Accessibility Guardrails](#7-layout-mobile--desktop-touch--accessibility-guardrails)
+- [8. Imports & Code Organization](#8-imports--code-organization)
+
 ## 1. Navigation
 
 - **Default for simple apps: Navigator 1.0** (`MaterialPageRoute`-style

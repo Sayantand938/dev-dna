@@ -7,6 +7,15 @@ flow is wrong, not that the workaround is needed.
 
 ---
 
+## Contents
+
+- [1. Standard module flow](#1-standard-module-flow)
+- [2. Forms & pickers are full screens](#2-forms--pickers-are-full-screens)
+- [3. Cross-screen results travel via shared state](#3-cross-screen-results-travel-via-shared-state)
+- [4. "Create new" from a search-with-no-results](#4-create-new-from-a-search-with-no-results)
+- [5. Bottom navigation & FAB patterns](#5-bottom-navigation--fab-patterns)
+- [6. Anti-patterns (flag and fix, never build on)](#6-anti-patterns-flag-and-fix-never-build-on)
+
 ## 1. Standard module flow
 
 Every CRUD module follows the same shape:

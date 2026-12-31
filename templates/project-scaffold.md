@@ -8,6 +8,14 @@ Replace `myapp` with your project name throughout.
 
 ---
 
+## Contents
+
+- [1. Root + Engine (pure Dart)](#1-root--engine-pure-dart)
+- [2. App (Flutter)](#2-app-flutter)
+- [3. Root AGENTS.md](#3-root-agentsmd)
+- [4. Verify](#4-verify)
+- [5. First Domain Checklist](#5-first-domain-checklist)
+
 ## 1. Root + Engine (pure Dart)
 
 ```sh
