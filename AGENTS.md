@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.1 · **Date:** 2026-12-31
+> **Version:** 2.2 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -163,9 +163,11 @@ retrievability — not a re-derived forgetting curve formula.
 
 ### 2.3 State management
 - **Riverpod** (`flutter_riverpod`) is the **default** for all new apps.
-  Use `NotifierProvider` + immutable state classes with `copyWith`.
+  Use `Provider` + `StreamBuilder` for reactive data from repository streams.
+  Use `NotifierProvider` + immutable state classes with `copyWith` only when
+  you need client-side mutable state (form drafts, UI state).
 - **Provider** (`provider` package) only for legacy apps already using it.
-- Never put business logic in widgets — use providers/notifiers/repositories.
+- Never put business logic in widgets — use AppState/providers/repositories.
 - Keep `setState` for local, ephemeral widget state only.
 - Full pattern: [app-architecture.md](docs/app-architecture.md).
 
@@ -262,24 +264,30 @@ Full detail: [`docs/app-architecture.md`](docs/app-architecture.md).
 **Monorepo: pure Dart `engine/` + Flutter `app/`, connected by path dependency.**
 
 ```
-UI (ConsumerWidget) ──▶ Riverpod Providers ──▶ Engine Facade ──▶ Repositories ──▶ Database
-                                                                 ├── InMemory (dev/default)
-                                                                 ├── Supabase (remote)
-                                                                 └── Drift/SQLite (local)
+UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──▶ RepositoryImpl ──▶ Engine ──▶ Database
+                        (app/lib/state/)   (app/lib/data/)        (maps types)      (pure Dart)
 ```
 
-- **`engine/`** — pure Dart package. All models, repositories, database
-  abstraction, business logic. Zero Flutter imports. Tested with `dart test`.
-- **`app/`** — Flutter app. Dumb UI + Riverpod providers. Imports engine
-  via `path: ../engine`. Only `app/lib/providers/` files import the engine.
-- **Facade** — single entry point (`MyAppEngine`). App never touches
-  repositories or database directly.
-- **Swap point** — one file: `app/lib/providers/engine_provider.dart`.
-  Change `InMemoryDatabase()` → `SupabaseDatabase()` and nothing else.
-- All repository methods are **async** and return domain entities.
-- CRUD semantics: `create` throws on duplicate, `update` throws on missing,
-  `delete` returns bool, `upsert` is convenience.
-- Errors are thrown by implementations; providers catch and expose via state.
+- **`engine/`** — pure Dart **toolbox**: drift tables, `AppDatabase` (CRUD),
+  algorithm services (e.g. `FsrsService`). Zero Flutter, **zero domain
+  knowledge**. Tested with `dart test`.
+- **`app/lib/domain/models.dart`** — pure Dart domain types (`DeckInfo`,
+  `NoteContent`, `CardInfo`…). Starts with `library;`, **zero imports**.
+  These are the ONLY types the UI and state layers see.
+- **`app/lib/data/<name>_repository.dart`** — repository **interface**
+  (domain types only) + **impl** (maps engine↔domain). One of only 2 files
+  that imports the engine.
+- **`app/lib/state/app_state.dart`** — thin passthrough. Holds a repository
+  ref, exposes methods. Screens call `AppState`, never the repository directly.
+- **`app/lib/db_provider.dart`** — **THE SWAP POINT**. Constructs engine +
+  repository, overrides `recallRepositoryProvider` in `ProviderScope`.
+  The other file that imports the engine.
+- **`app/lib/providers.dart`** — Riverpod provider definitions
+  (`recallRepositoryProvider` + `appStateProvider`).
+- **Reactivity via streams** — `watch*` methods return `Stream<T>`.
+  UI uses `StreamBuilder`. Database is the source of truth.
+- **Only 2 files import the engine:** `db_provider.dart` + repository impl.
+  Verify: `grep -rln "package:engine\|package:drift" app/lib/`
 - Simpler single-package alternative for trivial apps:
   [`docs/data-layer.md`](docs/data-layer.md).
 
@@ -323,11 +331,13 @@ UI (ConsumerWidget) ──▶ Riverpod Providers ──▶ Engine Facade ──�
 | DO | DON'T |
 |---|---|
 | Use monorepo: pure Dart `engine/` + Flutter `app/` | Put business logic in the Flutter app |
-| Use Riverpod `NotifierProvider` + immutable state | Use `setState` for app-wide state |
-| Let only `app/lib/providers/` import the engine | Import engine/repository in UI widgets |
+| Put domain models in `app/lib/domain/` with zero imports | Put domain models in the engine package |
+| Define repository interface in `app/lib/data/` against domain types | Define repository interface in the engine |
+| Let only `db_provider.dart` + repository impl import the engine | Import engine/drift in UI widgets or screens |
+| Use `AppState` as thin passthrough between UI and repository | Call repository directly from UI widgets |
+| Use Riverpod `Provider` + `StreamBuilder` for reactivity | Use `setState` for app-wide state |
 | Use `path: ../engine` dependency | Copy-paste code between engine and app |
-| Use `create`/`update`/`delete` CRUD semantics | Use ambiguous `save()` that does everything |
-| Swap backend via one provider file | Scatter backend calls across the app |
+| Swap backend via `db_provider.dart` only | Scatter backend calls across the app |
 | Use `go_router` or Navigator 2.0 for routing | Scatter raw route name strings across files |
 | Keep route params serializable primitives | Pass callbacks/objects in route params |
 | Put cross-screen state in Riverpod | Merge results back through navigation params |

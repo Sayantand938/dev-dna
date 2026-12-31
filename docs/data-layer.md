@@ -1,96 +1,119 @@
 # Data Layer — Frontend/Backend Decoupling
 
 Companion to `AGENTS.md` Section 5. The goal: build the entire app against
-in-memory or local data now, and swap in persistent storage (REST API,
-local SQLite, or anything else) later by changing **one wiring line** —
-zero screen changes.
+local storage now, and swap in a different backend (REST API, cloud DB,
+or anything else) later by changing **one wiring file** — zero screen changes.
+
+For the full architecture (domain models, AppState, Riverpod wiring), see
+[`app-architecture.md](app-architecture.md). This doc focuses on the
+repository contract and decoupling rules.
 
 ---
 
 ## 1. Architecture
 
 ```
-Screens ──▶ Provider/Riverpod ──▶ repository interfaces ──▶ implementation
-                                            ├── InMemory (dev/default)
-                                            ├── Drift/SQLite  (local)
-                                            └── REST/GraphQL  (remote)
+Screens ──▶ AppState ──▶ Repository interface ──▶ Repository impl ──▶ Engine/DB
+              │              (domain types)         (maps types)
+              │              app/lib/data/           app/lib/data/
+              ▼
+         app/lib/state/
 ```
 
-- **Screens** call provider/state notifiers only. They never import a
-  repository or any storage/network implementation.
-- **One state file per data domain** may import the repository — these are
-  the wiring lines. A small app might have one (`app_state.dart`); a larger
-  app splits by domain (`note_state.dart`, `review_state.dart`,
-  `settings_state.dart`, etc.).
-- **Repository interfaces** define the contract; implementations are
-  interchangeable.
+- **Screens** call `AppState` methods only (via `appStateProvider`).
+  They never import a repository or any storage/network implementation.
+- **AppState** (`app/lib/state/app_state.dart`) is a thin passthrough.
+  It holds a `RecallRepository` ref and exposes methods. Single contact
+  point for the UI layer.
+- **Repository interface** (`app/lib/data/<name>_repository.dart`) defines
+  the contract using **domain types only**. Zero engine imports.
+- **Repository impl** (same file) maps engine/storage types ↔ domain types.
+  One of only 2 files that imports the engine.
+- **Swap point** is `app/lib/db_provider.dart` — construct a different
+  impl, override the provider, done.
 
 ## 2. Repository interface rules
 
-- All methods are **async** (`Future<T>`) and return domain entities — even
-  the in-memory implementation. UI code already `await`s everything, so a
-  real backend drops in without changing call sites.
+- All methods are **async** (`Future<T>` or `Stream<T>`) and return domain
+  entities — even the local implementation. UI code already `await`s
+  everything, so a real backend drops in without changing call sites.
+- **Reactive queries return `Stream<T>`** (`watchDecks()`,
+  `watchNotesForDeck()`). One-shot queries return `Future<T>`
+  (`listDecks()`, `getDeck()`).
 - Method shapes mirror real DB calls (`list`, `getById`, `create`, `update`,
   `delete`, plus domain-specific queries) — not UI-shaped helpers.
-- **Create methods return the created entity** so callers can use the new
-  id immediately (e.g. auto-selecting a just-created record).
+- **Create methods return the created id** (`Future<int>`) so callers can
+  use it immediately (e.g. auto-selecting a just-created record).
 - **Domain types are storage-agnostic.** Backend-owned fields (`id`,
   counters, status, timestamps) are assigned by the backend/implementation,
   never by the UI.
-- Errors are thrown by implementations; the state layer/UI surfaces them
+- Errors are thrown by implementations; `AppState` or the UI surfaces them
   consistently (one error-handling path, not per-screen try/catch sprawl).
 
-## 3. State layout (Provider/Riverpod)
+## 3. State layout
 
-Keep two kinds of state in two kinds of notifiers:
-
-| Notifier | Holds | Example |
-|---|---|---|
-| **Data notifier** | Entities fetched/mutated through the repository; the only file that imports it | `DeckNotifier` — decks, notes, cards |
-| **Draft notifier** | In-progress form state for multi-step flows (see ux-patterns §3) | `NoteDraftNotifier` — question, options, answer |
-
-- The root widget owns the initial `load()` and renders a loading gate until
-  it resolves — screens never render against half-loaded state.
-- Draft notifiers are initialized **before** navigating to the form and
-  cleared on submit/cancel.
-
-### With Provider:
-```dart
-class DeckNotifier extends ChangeNotifier {
-  final DeckRepository _repo;
-  List<Deck> _decks = [];
-  List<Deck> get decks => _decks;
-
-  DeckNotifier(this._repo);
-
-  Future<void> load() async {
-    _decks = await _repo.listDecks();
-    notifyListeners();
-  }
-}
+```
+app/lib/state/app_state.dart    # Thin passthrough — screens depend on this
+app/lib/providers.dart          # Riverpod: recallRepositoryProvider + appStateProvider
+app/lib/db_provider.dart        # Swap point: constructs impl, overrides provider
 ```
 
-### With Riverpod:
+- `AppState` is a **plain class** (no `ChangeNotifier`, no `extends`).
+  All reactivity comes from repository streams, not from mutable state.
+- The root widget (`db_provider.dart buildApp()`) constructs the repository
+  and overrides `recallRepositoryProvider` in `ProviderScope`.
+- Screens use `ref.watch(appStateProvider)` to get the `AppState` instance,
+  then `StreamBuilder` for reactive data or `await` for one-shot calls.
+
+### With Riverpod (the pattern):
 ```dart
-final deckNotifierProvider = StateNotifierProvider<DeckNotifier, List<Deck>>((ref) {
-  return DeckNotifier(ref.watch(deckRepositoryProvider));
+// providers.dart
+final recallRepositoryProvider = Provider<RecallRepository>((ref) {
+  throw UnimplementedError('Overridden in db_provider.dart');
 });
+
+final appStateProvider = Provider<AppState>((ref) {
+  return AppState(ref.watch(recallRepositoryProvider));
+});
+
+// db_provider.dart — the swap point
+Widget buildApp({required Widget home}) {
+  final db = AppDatabase(_openConnection());
+  final repo = DriftRecallRepository(db, FsrsService(db));
+  return ProviderScope(
+    overrides: [recallRepositoryProvider.overrideWithValue(repo)],
+    child: home,
+  );
+}
+
+// screen
+final appState = ref.watch(appStateProvider);
+StreamBuilder<List<DeckInfo>>(
+  stream: appState.watchDecks(),
+  builder: (context, snapshot) { /* … */ },
+)
 ```
 
 ## 4. Swapping in a real backend
 
-1. Implement the repository interface against the new backend
-   (`RestRepository`, `DriftRepository`).
-2. Edit the one wiring line in the data notifier's provider/constructor.
-3. Run the verification gates — no screen or component changes should
-   be needed. If any are, the interface leaked implementation detail; fix
-   the interface, not the screens.
+1. Write a new `RestRecallRepository implements RecallRepository` in
+   `app/lib/data/` (or a new file).
+2. Edit `app/lib/db_provider.dart` — change the construction line:
+   ```dart
+   // Before:
+   final repo = DriftRecallRepository(db, fsrs);
+   // After:
+   final repo = RestRecallRepository(apiClient);
+   ```
+3. Run the verification gates — no screen, domain, state, or provider
+   changes should be needed. If any are, the interface leaked
+   implementation detail; fix the interface, not the screens.
 
 ## 5. Seed / demo data
 
-- Seed data lives **apart** from the repository implementation (its own
-  module), so it can become a migration/seed script when a real backend
-  arrives.
-- The in-memory implementation loads seed data on first `load()`; a real
-  backend implementation ignores it.
+- Seed data lives **apart** from the repository implementation
+  (`app/lib/data/seed_data.dart`), so it can become a migration/seed
+  script when a real backend arrives.
+- Seeding happens in `db_provider.dart` after constructing the repository
+  (`_seedIfEmpty(repo)`), not inside the repository itself.
 - Never scatter mock records inside screens or components.

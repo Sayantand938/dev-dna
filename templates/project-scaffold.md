@@ -1,7 +1,7 @@
 # Project Scaffold — Default Flutter Architecture
 
 Step-by-step checklist for starting a new Flutter project with the
-monorepo MVVM + Riverpod pattern. Full detail:
+domain-driven repository pattern. Full detail:
 [`docs/app-architecture.md`](../docs/app-architecture.md).
 
 Replace `myapp` with your project name throughout.
@@ -21,7 +21,7 @@ dart create -t package --force .
 **Edit `engine/pubspec.yaml`:**
 ```yaml
 name: myapp_engine
-description: Pure Dart business logic for MyApp. No Flutter dependencies.
+description: Pure Dart storage + algorithms for MyApp. No Flutter dependencies.
 version: 0.1.0
 publish_to: none
 
@@ -29,10 +29,15 @@ environment:
   sdk: ^3.14.3
 
 dependencies:
+  drift: ^2.26.1
+  sqlite3: ^2.9.0
+  path: ^1.9.1
 
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.25.6
+  build_runner: ^2.4.15
+  drift_dev: ^2.26.1
 ```
 
 **Delete template files, create structure:**
@@ -41,39 +46,56 @@ cd engine
 rm lib/myapp_engine.dart lib/src/myapp_engine_base.dart test/myapp_engine_test.dart
 rm -rf example CHANGELOG.md README.md
 
-mkdir -p lib/src/db lib/src/models lib/src/repositories
-mkdir -p test/db test/models
+mkdir -p lib/src/db lib/src/<algorithm> test
 ```
 
-**Create `engine/lib/myapp_engine.dart`:**
+**Create `engine/lib/engine.dart` (barrel):**
 ```dart
 library;
-export 'src/myapp_engine.dart';
+export 'src/db/database.dart';
+export 'src/db/tables.dart';
+// export 'src/<algorithm>/<algorithm>_service.dart';
 ```
 
-**Create `engine/lib/src/myapp_engine.dart` (facade):**
+**Create `engine/lib/src/db/tables.dart`** — drift table definitions:
 ```dart
-import 'db/database.dart';
-// import 'repositories/customer_repository.dart';
+import 'package:drift/drift.dart';
 
-class MyAppEngine {
-  final Database _db;
-  // late final CustomerRepository _customers;
+class Decks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+}
+// … more tables
+```
 
-  MyAppEngine(this._db) {
-    // _customers = CustomerRepository(_db);
-  }
+**Create `engine/lib/src/db/database.dart`:**
+```dart
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'tables.dart';
 
-  // CustomerRepository get customers => _customers;
-  Future<void> close() => _db.close();
+part 'database.g.dart';
+
+@DriftDatabase(tables: [Decks])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(QueryExecutor e) : super(e);
+
+  @override
+  int get schemaVersion => 1;
+
+  // CRUD methods — raw rows, no domain knowledge
+  Future<List<Deck>> getAllDecks() => select(decks).get();
+  Stream<List<Deck>> watchAllDecks() => select(decks).watch();
+  Future<int> insertDeck(DecksCompanion c) => into(decks).insert(c);
+  Future<void> deleteDeck(int id) =>
+      (delete(decks)..where((t) => t.id.equals(id))).go();
 }
 ```
 
-**Create `engine/lib/src/db/database.dart`** — copy from
-[`docs/app-architecture.md`](../docs/app-architecture.md) §4.
-
-**Create `engine/lib/src/db/in_memory_database.dart`** — copy from
-[`docs/app-architecture.md`](../docs/app-architecture.md) §4.
+**Generate drift code:**
+```sh
+dart run build_runner build
+```
 
 ```sh
 cd ..
@@ -91,7 +113,7 @@ flutter create --project-name=myapp_app --platforms=android,ios,linux,macos,web,
 **Edit `app/pubspec.yaml`:**
 ```yaml
 name: myapp_app
-description: "MyApp — Flutter UI shell."
+description: "MyApp — Flutter app."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -104,6 +126,10 @@ dependencies:
   myapp_engine:
     path: ../engine
   flutter_riverpod: ^2.6.1
+  drift: ^2.26.1
+  sqlite3_flutter_libs: ^0.5.32
+  path_provider: ^2.1.5
+  path: ^1.9.1
   cupertino_icons: ^1.0.8
 
 dev_dependencies:
@@ -115,45 +141,123 @@ flutter:
   uses-material-design: true
 ```
 
-**Create provider structure:**
+**Create directory structure:**
 ```sh
 cd app
-mkdir -p lib/providers lib/pages lib/widgets
+mkdir -p lib/domain lib/data lib/state lib/screens lib/widgets lib/utils
 ```
 
-**Create `app/lib/providers/engine_provider.dart`:**
+**Create `app/lib/domain/models.dart`** — pure Dart domain types:
+```dart
+library;  // Zero imports allowed
+
+class DeckInfo {
+  final int id;
+  final String name;
+  const DeckInfo({required this.id, required this.name});
+}
+// … more domain types
+```
+
+**Create `app/lib/data/myapp_repository.dart`** — interface + impl:
+```dart
+import 'package:drift/drift.dart' as drift;
+import 'package:myapp_engine/myapp_engine.dart' as engine;
+import '../domain/models.dart';
+
+abstract interface class MyAppRepository {
+  Stream<List<DeckInfo>> watchDecks();
+  Future<int> createDeck(String name);
+  Future<void> deleteDeck(int id);
+}
+
+class DriftMyAppRepository implements MyAppRepository {
+  final engine.AppDatabase _db;
+  DriftMyAppRepository(this._db);
+
+  static DeckInfo _deck(engine.Deck d) => DeckInfo(id: d.id, name: d.name);
+
+  @override
+  Stream<List<DeckInfo>> watchDecks() =>
+      _db.watchAllDecks().map((l) => l.map(_deck).toList());
+
+  @override
+  Future<int> createDeck(String name) =>
+      _db.insertDeck(engine.DecksCompanion(name: drift.Value(name)));
+
+  @override
+  Future<void> deleteDeck(int id) => _db.deleteDeck(id);
+}
+```
+
+**Create `app/lib/state/app_state.dart`** — thin passthrough:
+```dart
+import '../domain/models.dart';
+import '../data/myapp_repository.dart';
+
+class AppState {
+  final MyAppRepository _repo;
+  AppState(this._repo);
+
+  Stream<List<DeckInfo>> watchDecks() => _repo.watchDecks();
+  Future<int> createDeck(String name) => _repo.createDeck(name);
+  Future<void> deleteDeck(int id) => _repo.deleteDeck(id);
+}
+```
+
+**Create `app/lib/providers.dart`:**
 ```dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:myapp_engine/myapp_engine.dart';
+import 'data/myapp_repository.dart';
+import 'state/app_state.dart';
 
-final myAppEngineProvider = Provider<MyAppEngine>((ref) {
-  final engine = MyAppEngine(InMemoryDatabase());
-  ref.onDispose(() => engine.close());
-  return engine;
+final myAppRepositoryProvider = Provider<MyAppRepository>((ref) {
+  throw UnimplementedError('Overridden in db_provider.dart');
+});
+
+final appStateProvider = Provider<AppState>((ref) {
+  return AppState(ref.watch(myAppRepositoryProvider));
 });
 ```
 
-**Create `app/lib/providers/list_state.dart`** — copy from
-[`docs/app-architecture.md`](../docs/app-architecture.md) §7.
+**Create `app/lib/db_provider.dart`** — the swap point:
+```dart
+import 'dart:io';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:myapp_engine/myapp_engine.dart' as engine;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'data/myapp_repository.dart';
+import 'providers.dart';
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final dbPath = p.join(dir.path, 'myapp.db');
+    return NativeDatabase.createInBackground(File(dbPath));
+  });
+}
+
+Widget buildApp({required Widget home}) {
+  final db = engine.AppDatabase(_openConnection());
+  final repo = DriftMyAppRepository(db);
+
+  return ProviderScope(
+    overrides: [myAppRepositoryProvider.overrideWithValue(repo)],
+    child: home,
+  );
+}
+```
 
 **Update `app/lib/main.dart`:**
 ```dart
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'db_provider.dart';
+import 'screens/home_screen.dart';
 
-void main() => runApp(const ProviderScope(child: MyApp()));
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MyApp',
-      theme: ThemeData(colorSchemeSeed: Colors.deepPurple, useMaterial3: true),
-      home: const Scaffold(body: Center(child: Text('MyApp'))),
-    );
-  }
-}
+void main() => runApp(buildApp(home: const HomeScreen()));
 ```
 
 ```sh
@@ -170,12 +274,16 @@ Create `myapp/AGENTS.md`:
 # MyApp — Project AGENTS.md
 
 ## Architecture
-Monorepo MVVM + Riverpod. See dev-dna:
+Domain-driven repository pattern. See dev-dna:
 `docs/app-architecture.md` for the full pattern.
 
-- `engine/` — pure Dart, all business logic, zero Flutter imports
-- `app/` — Flutter UI + Riverpod providers, imports engine via path
-- Swap point: `app/lib/providers/engine_provider.dart`
+- `engine/` — pure Dart toolbox (drift tables, AppDatabase, algorithms).
+  Zero Flutter, zero domain knowledge.
+- `app/lib/domain/` — pure Dart domain models, zero imports
+- `app/lib/data/` — repository interface + impl (maps engine↔domain)
+- `app/lib/state/` — AppState thin passthrough
+- `app/lib/db_provider.dart` — swap point (only 2 files import engine)
+- Data flow: UI → AppState → Repository → Engine → Database
 
 ## Commands
 
@@ -203,11 +311,13 @@ Both must pass clean before writing any feature code.
 
 When adding the first domain (e.g. `Customer`):
 
-- [ ] `engine/lib/src/models/customer.dart` — entity + enums + value objects
-- [ ] `engine/lib/src/repositories/customer_repository.dart` — CRUD
-- [ ] `engine/lib/src/myapp_engine.dart` — add `customers` accessor to facade
-- [ ] `engine/lib/src/engine.dart` — export new files
-- [ ] `engine/test/models/customer_test.dart` — tests
-- [ ] `app/lib/providers/customer_provider.dart` — Riverpod notifier + provider
-- [ ] `app/lib/pages/customer_page.dart` — ConsumerWidget UI
-- [ ] Verify: `dart test` in engine, `flutter test` in app
+- [ ] `app/lib/domain/models.dart` — add `CustomerInfo` domain type
+- [ ] `engine/lib/src/db/tables.dart` — add `Customers` drift table
+- [ ] `engine/lib/src/db/database.dart` — add CRUD methods
+- [ ] Run `dart run build_runner build` in engine
+- [ ] `app/lib/data/myapp_repository.dart` — add interface methods + impl
+- [ ] `app/lib/state/app_state.dart` — add passthrough methods
+- [ ] `app/lib/screens/customer_screen.dart` — ConsumerWidget UI
+- [ ] Verify: `dart test` in engine, `flutter analyze` in app
+- [ ] Verify: `grep -rln "package:myapp_engine" app/lib/` returns only
+      `db_provider.dart` and `data/myapp_repository.dart`

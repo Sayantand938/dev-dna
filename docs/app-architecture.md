@@ -1,55 +1,79 @@
-# App Architecture — Monorepo MVVM + Riverpod
+# App Architecture — Domain-Driven Repository Pattern
 
 > **This is the DEFAULT architecture for all new Flutter apps.**
-> Companion to `AGENTS.md` Section 5. Supersedes the simpler single-package
-> data-layer pattern for any app with more than trivial complexity.
+> Companion to `AGENTS.md` Section 5. Supersedes the Optika-style
+> engine-facade pattern (v2.1 and earlier).
 
 ---
 
 ## 1. Core Principle
 
-**Business logic lives in a pure Dart package. The Flutter app is a dumb UI
-shell that imports it.** The engine has zero Flutter dependencies and is
-fully testable with `dart test` — no emulator, no widgets.
+**Domain models live in the app, not the engine. The repository interface
+is defined in the app against domain types. The engine is a pure Dart
+package providing storage + algorithms — it never defines the app's
+domain vocabulary.**
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│  app/          Flutter app — UI + Riverpod providers │
+│  app/          Flutter app                          │
+│  ├── domain/   Pure Dart domain models              │
+│  ├── data/     Repository interface + impl          │
+│  ├── state/    AppState (thin passthrough)          │
+│  ├── providers.dart  Riverpod wiring                │
+│  ├── db_provider.dart  ← SWAP POINT (only 2 files   │
+│  ├── screens/  UI widgets (ConsumerWidget)    import │
+│  └── widgets/  Reusable UI components         engine)│
 │  ───────────────────────────────────────────────────│
-│  engine/       Pure Dart — models, repos, database   │
-│                ZERO Flutter imports                  │
+│  engine/       Pure Dart — storage + algorithms     │
+│                ZERO Flutter imports, ZERO domain    │
+│                knowledge. AppDatabase + FsrsService.│
 └─────────────────────────────────────────────────────┘
          app depends on engine via: path: ../engine
 ```
+
+**Key insight:** The engine is a *toolbox* (drift tables, FSRS scheduler),
+not a *domain model*. The app owns its domain vocabulary (`DeckInfo`,
+`NoteContent`, `CardInfo`). The engine provides raw storage rows
+(`Deck`, `Note`, `Card`) and the repository impl maps between them.
 
 ## 2. Directory Structure
 
 ```
 my_app/
 ├── AGENTS.md                    # Project-specific rules, points to dev-dna
-├── engine/                      # Pure Dart package — ALL business logic
+├── engine/                      # Pure Dart package — storage + algorithms
 │   ├── pubspec.yaml             # name: myapp_engine, NO flutter deps
 │   ├── lib/
-│   │   ├── myapp_engine.dart    # Main export (app imports ONLY this)
+│   │   ├── engine.dart          # Barrel — 3-5 exports only
 │   │   └── src/
-│   │       ├── myapp_engine.dart    # Facade — single entry point
 │   │       ├── db/
-│   │       │   ├── database.dart         # Abstract Database + Collection<T>
-│   │       │   └── in_memory_database.dart
-│   │       ├── models/           # Domain entities + enums + value objects
-│   │       └── repositories/     # One repository per domain
+│   │       │   ├── tables.dart       # Drift table definitions
+│   │       │   ├── database.dart     # AppDatabase (CRUD + queries)
+│   │       │   └── database.g.dart   # Generated
+│   │       └── <algorithm>/          # e.g. fsrs/fsrs_service.dart
 │   └── test/                     # dart test — runs without Flutter
 │
-└── app/                         # Flutter app — dumb UI shell
+└── app/                         # Flutter app
     ├── pubspec.yaml             # depends on engine via path: ../engine
     ├── lib/
-    │   ├── main.dart            # ProviderScope + ConsumerWidget
-    │   ├── providers/           # Riverpod — THE state layer
-    │   │   ├── engine_provider.dart   # ← SWAP POINT (InMemory → Supabase)
-    │   │   ├── list_state.dart        # Base immutable ListState<T>
-    │   │   └── <domain>_provider.dart # One per domain
-    │   ├── pages/               # Screen widgets (View)
-    │   └── widgets/             # Reusable UI components
+    │   ├── main.dart            # Entry point → buildApp()
+    │   ├── db_provider.dart     # ← SWAP POINT: wires engine → repo → ProviderScope
+    │   ├── providers.dart       # Riverpod provider definitions
+    │   ├── domain/
+    │   │   └── models.dart      # Pure Dart domain types (DeckInfo, NoteContent…)
+    │   ├── data/
+    │   │   ├── recall_repository.dart  # Interface + DriftImpl (maps engine↔domain)
+    │   │   └── seed_data.dart          # Demo/seed data
+    │   ├── state/
+    │   │   └── app_state.dart   # Thin passthrough — screens depend on this
+    │   ├── utils/
+    │   │   └── platform.dart    # isMobilePlatform, etc.
+    │   ├── widgets/             # Reusable UI components (one per file)
+    │   │   ├── app_card.dart
+    │   │   ├── app_dialogs.dart  # PC dialogs
+    │   │   ├── app_sheets.dart   # Mobile bottom sheets
+    │   │   └── <domain>/         # Domain-specific widgets
+    │   └── screens/             # Screen widgets (ConsumerWidget)
     └── test/                     # flutter test — widget tests
 ```
 
@@ -57,11 +81,14 @@ my_app/
 
 | Layer | Location | Rules |
 |-------|----------|-------|
-| **View** | `app/lib/main.dart`, `pages/`, `widgets/` | `ConsumerWidget`. Watches providers via `ref.watch()`. Calls notifier methods via `ref.read()`. **Zero business logic.** No engine imports in widgets. |
-| **Provider** | `app/lib/providers/` | Riverpod `Notifier` + `NotifierProvider` per domain. Immutable state via `copyWith`. Calls the engine facade. The **only** layer that imports the engine. |
-| **Facade** | `engine/lib/src/<name>_engine.dart` | Single entry point to business logic. Wraps all repositories. Exposes domain-grouped accessors (e.g. `engine.customers`, `engine.orders`). |
-| **Repository** | `engine/lib/src/repositories/` | CRUD + query per domain. Depends on abstract `Database` interface, never on concrete implementations. |
-| **Data Source** | `engine/lib/src/db/` | `Database` interface + `InMemoryDatabase`. Swap for `SupabaseDatabase` / `DriftDatabase` later. |
+| **Domain** | `app/lib/domain/models.dart` | Pure Dart classes. Zero imports from engine/drift/fsrs/flutter. These are the ONLY types the UI and state layers see. |
+| **Repository interface** | `app/lib/data/<name>_repository.dart` | `abstract interface class` using domain types only. Defines the contract. Zero engine imports. |
+| **Repository impl** | Same file as interface | `class DriftRecallRepository implements RecallRepository`. **One of only 2 files** that imports engine. Maps engine rows ↔ domain models. |
+| **AppState** | `app/lib/state/app_state.dart` | Thin passthrough. Holds a `RecallRepository` ref, exposes methods. Screens call `AppState` methods, never the repository directly. |
+| **Providers** | `app/lib/providers.dart` | Riverpod `Provider` definitions. `recallRepositoryProvider` (overridden at startup) + `appStateProvider`. |
+| **Swap point** | `app/lib/db_provider.dart` | **The OTHER file** that imports engine. Constructs `AppDatabase` + `FsrsService` + `DriftRecallRepository`, overrides provider in `ProviderScope`. |
+| **View** | `app/lib/screens/`, `app/lib/widgets/` | `ConsumerWidget` / `ConsumerStatefulWidget`. Watches `appStateProvider`. Calls `AppState` methods. **Zero engine imports.** |
+| **Engine** | `engine/lib/src/` | Pure Dart. Drift tables + `AppDatabase` (CRUD) + algorithm services (e.g. `FsrsService`). Zero Flutter, zero domain knowledge. |
 
 ## 4. Data Flow
 
@@ -70,230 +97,375 @@ User action
     │
     ▼
 UI widget (ConsumerWidget)
-    │  ref.read(customerProvider.notifier).create(customer)
+    │  ref.read(appStateProvider).createDeck("Math")
     ▼
-Riverpod Notifier (customer_provider.dart)
-    │  await _engine.customers.create(customer)
+AppState (app/lib/state/app_state.dart)
+    │  _repo.createDeck("Math")
     ▼
-Engine Facade (OptikaEngine)
-    │  delegates to CustomerRepository
+RecallRepository interface (app/lib/data/recall_repository.dart)
+    │  (contract — domain types only)
     ▼
-Repository (CustomerRepository)
-    │  uses abstract Database interface
+DriftRecallRepository (same file)
+    │  Maps domain → engine types, calls engine
     ▼
-Database (InMemoryDatabase now, SupabaseDatabase later)
+Engine (engine/lib/src/)
+    │  AppDatabase (drift) + FsrsService
+    ▼
+SQLite database
     │
     ▼
-State updated → ref.watch() rebuilds UI
+Stream emits → ref.watch() rebuilds UI
 ```
 
-## 5. Engine Facade Pattern
+**Reactivity:** Repository methods return `Stream<T>` for reactive queries
+(`watchDecks()`, `watchNotesForDeck()`). UI uses `StreamBuilder` or
+`ref.watch()` on a `StreamProvider`. No manual state mutation — the
+database stream is the source of truth.
 
-The facade is the **single contact point** between app and engine.
-The app never imports repositories or database classes directly.
+## 5. Domain Models Pattern
+
+Domain models are **pure Dart classes** with zero dependencies. They are
+the vocabulary of the app.
 
 ```dart
-// engine/lib/src/myapp_engine.dart
-class MyAppEngine {
-  final Database _db;
-  late final CustomerRepository _customers;
-  late final OrderRepository _orders;
+// app/lib/domain/models.dart
+library;  // ← 'library;' directive signals: zero imports allowed
 
-  MyAppEngine(this._db) {
-    _customers = CustomerRepository(_db);
-    _orders = OrderRepository(_db);
-  }
-
-  CustomerRepository get customers => _customers;
-  OrderRepository get orders => _orders;
-  Future<void> close() => _db.close();
+/// A deck (collection of notes).
+class DeckInfo {
+  final int id;
+  final String name;
+  const DeckInfo({required this.id, required this.name});
 }
-```
 
-## 6. Repository CRUD Semantics
+/// A note (question + 4 options + answer + explanation).
+class NoteContent {
+  final int id;
+  final int deckId;
+  final String question;
+  final String option1, option2, option3, option4;
+  final int answer; // 1-4
+  final String explanation;
 
-Every repository follows the same CRUD contract:
+  const NoteContent({
+    required this.id, required this.deckId,
+    required this.question,
+    required this.option1, required this.option2,
+    required this.option3, required this.option4,
+    required this.answer, required this.explanation,
+  });
 
-| Method | Behavior |
-|--------|----------|
-| `create(entity)` | Insert new. Throws `StateError` if id exists. |
-| `getById(id)` | Returns entity or `null`. |
-| `getAll()` | Returns all entities. |
-| `update(entity)` | Modify existing. Throws `StateError` if not found. |
-| `delete(id)` | Returns `true` if deleted, `false` if not found. |
-| `upsert(entity)` | Insert or replace (convenience, no error). |
-| `count()` | Total count. |
-| `search(query)` | Domain-specific text search. |
+  List<String> get options => [option1, option2, option3, option4];
 
-Plus domain-specific filters (e.g. `getByRating()`, `getByDateRange()`).
-
-## 7. Riverpod Provider Pattern
-
-### State (immutable)
-
-```dart
-// app/lib/providers/list_state.dart
-class ListState<T> {
-  final List<T> items;
-  final bool isLoading;
-  final String? error;
-
-  const ListState({this.items = const [], this.isLoading = false, this.error});
-
-  bool get isEmpty => items.isEmpty && !isLoading;
-
-  ListState<T> copyWith({List<T>? items, bool? isLoading, String? error, bool clearError = false}) {
-    return ListState<T>(
-      items: items ?? this.items,
-      isLoading: isLoading ?? this.isLoading,
-      error: clearError ? null : (error ?? this.error),
+  NoteContent copyWith({String? question, int? answer, /* … */}) {
+    return NoteContent(
+      id: id, deckId: deckId,
+      question: question ?? this.question,
+      answer: answer ?? this.answer,
+      // …
     );
   }
 }
 ```
 
-### Notifier + Provider
+**Rules:**
+- `library;` directive at top — enforce zero imports
+- All fields `final`, constructor `const`
+- `copyWith` for immutable updates
+- Convenience getters (`options`, `isEmpty`, etc.) are fine
+- **No** engine/drift/fsrs/flutter imports — ever
+
+## 6. Repository Pattern
+
+### Interface (domain types only)
 
 ```dart
-// app/lib/providers/customer_provider.dart
-typedef CustomerState = ListState<Customer>;
+// app/lib/data/recall_repository.dart
+import '../domain/models.dart';
 
-class CustomerNotifier extends Notifier<CustomerState> {
-  @override
-  CustomerState build() => const CustomerState();
+/// Zero engine imports. Swap implementations freely.
+abstract interface class RecallRepository {
+  // ── Decks ──
+  Stream<List<DeckInfo>> watchDecks();
+  Future<List<DeckInfo>> listDecks();
+  Future<DeckInfo> getDeck(int id);
+  Future<int> createDeck(String name);
+  Future<void> renameDeck(int id, String newName);
+  Future<void> deleteDeck(int id);
 
-  MyAppEngine get _engine => ref.read(myAppEngineProvider);
+  // ── Notes ──
+  Stream<List<NoteContent>> watchNotesForDeck(int deckId);
+  Future<int> createNote({required int deckId, required String question, /* … */});
+  Future<void> updateNote({required int id, /* … */});
+  Future<void> deleteNote(int id);
 
-  Future<void> loadAll() => _run(() async {
-    state = state.copyWith(items: await _engine.customers.getAll());
-  });
-
-  Future<void> create(Customer c) => _run(() async {
-    await _engine.customers.create(c);
-    state = state.copyWith(items: await _engine.customers.getAll());
-  });
-
-  Future<void> delete(String id) => _run(() async {
-    await _engine.customers.delete(id);
-    state = state.copyWith(items: await _engine.customers.getAll());
-  });
-
-  Future<void> _run(Future<void> Function() op) async {
-    state = state.copyWith(isLoading: true, clearError: true);
-    try {
-      await op();
-      state = state.copyWith(isLoading: false);
-    } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
-    }
-  }
+  // ── Domain-specific ──
+  Future<DeckStats> getDeckStats(int deckId);
+  Future<List<StudyCard>> getDueCards({int? deckId});
+  Future<void> reviewCard(int cardRowId, int rating, {int? durationMs});
+  Future<bool> undoReview(int cardRowId);
 }
-
-final customerProvider =
-    NotifierProvider<CustomerNotifier, CustomerState>(CustomerNotifier.new);
 ```
 
-### Engine Provider (the swap point)
+### Implementation (maps engine ↔ domain)
 
 ```dart
-// app/lib/providers/engine_provider.dart
-final myAppEngineProvider = Provider<MyAppEngine>((ref) {
-  final engine = MyAppEngine(InMemoryDatabase());
-  ref.onDispose(() => engine.close());
-  return engine;
+// Same file — the ONLY place engine types appear (besides db_provider.dart)
+import 'package:drift/drift.dart' as drift;
+import 'package:engine/engine.dart' as engine;
+import 'package:fsrs/fsrs.dart' as fsrs;
+import '../domain/models.dart';
+
+class DriftRecallRepository implements RecallRepository {
+  final engine.AppDatabase _db;
+  final engine.FsrsService _fsrs;
+
+  DriftRecallRepository(this._db, this._fsrs);
+
+  // ── Type mappers: engine → domain ──
+  static DeckInfo _deck(engine.Deck d) =>
+      DeckInfo(id: d.id, name: d.deckName);
+
+  static NoteContent _note(engine.Note n) => NoteContent(
+        id: n.id, deckId: n.deckId,
+        question: n.question,
+        option1: n.option1, option2: n.option2,
+        option3: n.option3, option4: n.option4,
+        answer: n.answer, explanation: n.explanation,
+      );
+
+  // ── Interface methods ──
+  @override
+  Stream<List<DeckInfo>> watchDecks() =>
+      _db.watchAllDecks().map((l) => l.map(_deck).toList());
+
+  @override
+  Future<int> createDeck(String name) => _db.insertDeck(
+        engine.DecksCompanion(deckName: drift.Value(name)),
+      );
+
+  // … all other methods follow the same pattern: map → call → map back
+}
+```
+
+**Key rules:**
+- Interface and impl live in the **same file** (keeps the contract visible)
+- All engine→domain mapping happens in **static `_mapper` methods**
+- Drift `Companion` objects use `drift.Value(...)` for non-nullable fields
+- The impl is the **only** file (besides `db_provider.dart`) that imports engine
+
+## 7. AppState Pattern
+
+`AppState` is a **thin passthrough** — it holds a repository reference and
+exposes methods. Screens depend on `AppState`, never on the repository
+directly. This gives a single contact point for the UI layer.
+
+```dart
+// app/lib/state/app_state.dart
+import '../domain/models.dart';
+import '../data/recall_repository.dart';
+
+class AppState {
+  final RecallRepository _repo;
+  AppState(this._repo);
+
+  Stream<List<DeckInfo>> watchDecks() => _repo.watchDecks();
+  Future<int> createDeck(String name) => _repo.createDeck(name);
+  Future<void> deleteDeck(int id) => _repo.deleteDeck(id);
+  // … one passthrough method per repository method
+}
+```
+
+**Why not skip AppState and call the repository directly from UI?**
+- Single contact point — if you later add caching, logging, or auth,
+  it goes in one place
+- Screens import `state/app_state.dart`, not `data/recall_repository.dart`
+- Clean separation: UI → State → Repository → Engine
+
+## 8. Riverpod Wiring
+
+```dart
+// app/lib/providers.dart
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'data/recall_repository.dart';
+import 'state/app_state.dart';
+
+/// Repository provider — overridden in db_provider.dart at startup.
+final recallRepositoryProvider = Provider<RecallRepository>((ref) {
+  throw UnimplementedError('Overridden in db_provider.dart buildApp()');
+});
+
+/// App state — provided via Riverpod.
+final appStateProvider = Provider<AppState>((ref) {
+  return AppState(ref.watch(recallRepositoryProvider));
 });
 ```
 
-## 8. UI Pattern
+```dart
+// app/lib/db_provider.dart — THE SWAP POINT
+import 'package:engine/engine.dart' as engine;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'data/recall_repository.dart';
+import 'providers.dart';
+
+Widget buildApp({required Widget home}) {
+  final db = engine.AppDatabase(_openConnection());
+  final fsrs = engine.FsrsService(db);
+  final repo = DriftRecallRepository(db, fsrs);
+
+  return ProviderScope(
+    overrides: [
+      recallRepositoryProvider.overrideWithValue(repo),
+    ],
+    child: home,
+  );
+}
+```
+
+**Swapping backends = changing `db_provider.dart` only.**
+To swap drift for Isar, or local SQLite for Supabase:
+1. Write a new `IsarRecallRepository implements RecallRepository`
+2. Change the construction in `db_provider.dart`
+3. Zero changes in domain, state, providers, or UI
+
+## 9. UI Pattern
 
 ```dart
-// app/lib/main.dart
-void main() => runApp(const ProviderScope(child: MyApp())));
+// app/lib/screens/home_screen.dart
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers.dart';
+import '../domain/models.dart';
 
-class HomePage extends ConsumerStatefulWidget { ... }
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
 
-class _HomePageState extends ConsumerState<HomePage> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(customerProvider.notifier).loadAll();
-    });
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appState = ref.watch(appStateProvider);
+
+    return Scaffold(
+      body: StreamBuilder<List<DeckInfo>>(
+        stream: appState.watchDecks(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) return const DeckCardSkeleton();
+          final decks = snapshot.data!;
+          if (decks.isEmpty) return const EmptyState();
+          return ListView.builder(
+            itemCount: decks.length,
+            itemBuilder: (ctx, i) => DeckCard(deck: decks[i]),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddDeck(ref),
+        child: const Icon(Icons.add),
+      ),
+    );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final state = ref.watch(customerProvider);  // rebuilds on change
-
-    if (state.isLoading) return const CircularProgressIndicator();
-    if (state.error != null) return Text('Error: ${state.error}');
-    if (state.isEmpty) return const Text('No items yet.');
-
-    return ListView.builder(
-      itemCount: state.items.length,
-      itemBuilder: (context, i) {
-        final item = state.items[i];
-        return ListTile(
-          title: Text(item.name),
-          onTap: () => ref.read(customerProvider.notifier).delete(item.id),
-        );
-      },
-    );
+  void _showAddDeck(WidgetRef ref) async {
+    final name = await showTextInputDialog(context, title: 'New Deck');
+    if (name != null) {
+      await ref.read(appStateProvider).createDeck(name);
+    }
   }
 }
 ```
 
-## 9. Swapping the Data Source
+**Rules:**
+- All screens are `ConsumerWidget` or `ConsumerStatefulWidget`
+- Watch `appStateProvider` via `ref.watch()`
+- Call methods via `ref.read(appStateProvider).methodName()`
+- Use `StreamBuilder` for reactive data from `watch*` methods
+- **Zero** imports from `package:engine/` or `package:drift/` in any screen or widget
 
-Change **ONE file** — `app/lib/providers/engine_provider.dart`:
+## 10. Engine Package Pattern
 
-```dart
-// Before (development):
-final engine = MyAppEngine(InMemoryDatabase());
+The engine is a **pure Dart toolbox** — storage + algorithms. It has zero
+knowledge of the app's domain.
 
-// After (production):
-final engine = MyAppEngine(SupabaseDatabase(supabaseClient));
-// or:
-final engine = MyAppEngine(DriftDatabase(appDatabase));
+```
+engine/
+├── lib/
+│   ├── engine.dart              # Barrel — 3-5 exports
+│   └── src/
+│       ├── db/
+│       │   ├── tables.dart      # Drift table definitions (raw columns)
+│       │   ├── database.dart    # AppDatabase — CRUD + query methods
+│       │   └── database.g.dart  # Generated by build_runner
+│       └── fsrs/
+│           └── fsrs_service.dart  # FSRS algorithm service
+└── test/                         # dart test — no Flutter needed
 ```
 
-Zero changes in providers, UI, repositories, or engine facade.
+```dart
+// engine/lib/engine.dart — barrel export
+export 'src/db/database.dart';
+export 'src/db/tables.dart';
+export 'src/fsrs/fsrs_service.dart';
+```
 
-To add a new backend:
-1. Write `SupabaseDatabase implements Database` in `engine/lib/src/db/`
-2. Change the one line in `engine_provider.dart`
-3. Run tests — everything should pass unchanged
+```dart
+// engine/lib/src/db/database.dart
+@DriftDatabase(tables: [Decks, Notes, Cards, ReviewLogs])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(QueryExecutor e) : super(e);
 
-## 10. Hard Rules
+  @override
+  int get schemaVersion => 5;
+
+  // CRUD methods — raw rows, no domain knowledge
+  Future<List<Deck>> getAllDecks() => select(decks).get();
+  Stream<List<Deck>> watchAllDecks() => select(decks).watch();
+  Future<int> insertDeck(DecksCompanion c) => into(decks).insert(c);
+  Future<void> deleteDeck(int id) =>
+      (delete(decks)..where((t) => t.id.equals(id))).go();
+  // …
+}
+```
+
+**Engine rules:**
+- Zero Flutter imports — `dart analyze` passing proves purity
+- Zero domain knowledge — tables use raw column names (`deck_name`, not `DeckInfo`)
+- All business algorithms (FSRS, etc.) live here as services
+- Fully testable with `dart test` — no emulator
+
+## 11. Hard Rules
 
 1. **Engine has zero Flutter imports.** `dart analyze` in `engine/` passing
    proves purity. No `flutter:` SDK deps in `engine/pubspec.yaml`.
 
-2. **App imports engine via path dependency only.**
-   ```yaml
-   dependencies:
-     myapp_engine:
-       path: ../engine
-   ```
+2. **Domain models have zero imports.** `app/lib/domain/models.dart` starts
+   with `library;` and imports nothing. Pure Dart types only.
 
-3. **UI never imports the engine.** Only files in `app/lib/providers/` may
-   import `package:myapp_engine/`. Widgets use `ref.watch()` / `ref.read()`.
+3. **Only 2 files import the engine:**
+   - `app/lib/db_provider.dart` (constructs engine + repository)
+   - `app/lib/data/<name>_repository.dart` (the impl class)
+   
+   Verify with: `grep -rln "package:engine\|package:drift\|package:fsrs" app/lib/`
 
-4. **State is immutable.** Always `copyWith`, never mutate.
+4. **UI never imports the engine or repository.** Screens depend on
+   `AppState` (via `appStateProvider`). Widgets use `ref.watch()` /
+   `ref.read()`.
 
-5. **One provider file per domain.** `customer_provider.dart`,
-   `order_provider.dart`, etc. No god-provider.
+5. **Repository interface uses domain types only.** The `abstract interface
+class` has zero engine imports. The impl class is in the same file.
 
-6. **Engine is testable without Flutter.** `dart test` in `engine/` — no
-   emulator, no `TestWidgetsFlutterBinding`.
+6. **AppState is a thin passthrough.** No business logic, no caching
+   (yet). Just `_repo.method()` calls. Add complexity here when needed.
 
-7. **All persistence goes through the `Database` interface.** Repositories
-   depend on the abstraction, never on `InMemoryDatabase` directly.
+7. **Reactivity via streams.** Repository `watch*` methods return
+   `Stream<T>`. UI uses `StreamBuilder`. The database is the source of
+   truth — no manual state mutation.
 
-8. **IDs are strings.** Generated by the caller (e.g. timestamp-based or
-   UUID) before calling `create()`. The database does not auto-generate.
+8. **Engine is testable without Flutter.** `dart test` in `engine/` —
+   no emulator, no `TestWidgetsFlutterBinding`.
 
-## 11. Scaffolding a New Project
+9. **IDs are integers** (drift auto-increment). Domain models use `int id`.
+   If you need string IDs (e.g. for Supabase), the repository impl maps
+   between them.
+
+## 12. Scaffolding a New Project
 
 ```sh
 # 1. Create root
@@ -303,22 +475,47 @@ mkdir my_app && cd my_app
 mkdir engine && cd engine
 dart create -t package --force .
 # Edit pubspec.yaml: name: myapp_engine, publish_to: none
-# Delete template files, create lib/src/ structure
+# Add drift, sqlite3, path deps
+# Create lib/src/db/{tables,database}.dart + lib/src/<algorithm>/
+# Delete template files
 cd ..
 
 # 3. App (Flutter)
 mkdir app && cd app
 flutter create --project-name=myapp_app --platforms=android,ios,linux,macos,web,windows .
-# Edit pubspec.yaml: add myapp_engine path dep + flutter_riverpod
+# Edit pubspec.yaml: add myapp_engine path dep + flutter_riverpod + drift
 cd ..
 
-# 4. Create AGENTS.md at root pointing to dev-dna + this architecture
+# 4. Create domain models
+# app/lib/domain/models.dart — start with 'library;' + pure Dart classes
+
+# 5. Create repository interface + impl
+# app/lib/data/myapp_repository.dart
+
+# 6. Create AppState
+# app/lib/state/app_state.dart
+
+# 7. Create providers + db_provider
+# app/lib/providers.dart + app/lib/db_provider.dart
+
+# 8. Create AGENTS.md at root pointing to dev-dna + this architecture
 ```
 
 See `templates/project-scaffold.md` for the full checklist.
 
+## 13. When to Use This vs. Simpler Patterns
+
+| Scenario | Pattern |
+|----------|---------|
+| Trivial app (< 5 screens, no persistence) | Single package, `setState` |
+| App with local persistence (drift/isar) | **This pattern** (Recall style) |
+| App with complex algorithms (FSRS, etc.) | **This pattern** — engine as toolbox |
+| App needing backend swap (local → cloud) | **This pattern** — swap `db_provider.dart` |
+| Multi-domain app (5+ domains) | **This pattern** — one repo per domain or grouped |
+
 ---
 
-*This pattern was proven in the Optika project (optical shop management:
-customers, consultants, lenses, frames, prescriptions — 5 domains, 177 engine
-tests, Riverpod UI).*
+*This pattern was proven in the Recall project (spaced-repetition flashcards:
+decks, notes, cards, FSRS scheduling — 4 engine tables, 26 engine tests,
+Riverpod + StreamBuilder UI). It supersedes the Optika engine-facade pattern
+(v2.1) because domain models belong to the app, not the engine.*
