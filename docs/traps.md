@@ -26,6 +26,8 @@ here in the same format so the next project never pays twice.
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
   - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
+- [Device Automation](#device-automation)
+  - [12. Marionette connect fails until the app initializes its binding](#12-marionette-connect-fails-until-the-app-initializes-its-binding)
 - [Flutter & UI](#flutter--ui)
   - [8. Column inside a bottom sheet overflows ("RenderFlex overflowed by N pixels on the bottom")](#8-column-inside-a-bottom-sheet-overflows-renderflex-overflowed-by-n-pixels-on-the-bottom)
   - [9. Multi-write operations without a transaction corrupt state on crash](#9-multi-write-operations-without-a-transaction-corrupt-state-on-crash)
@@ -142,6 +144,24 @@ here in the same format so the next project never pays twice.
   (navigate away and back, or restart) to flush preserved state before
   concluding the new code is broken. Verify fixes on fresh state, not on a
   reload-surviving screen.
+
+## Device Automation
+
+### 12. Marionette connect fails until the app initializes its binding
+- **Symptom:** `connect` to a running debug app's VM service fails with
+  `No isolate found with ext.flutter.marionette.getLogs extension` and says
+  to make sure the app has `marionette_flutter` initialized.
+- **Root cause:** a VM service alone is not enough — the app must install
+  `MarionetteBinding` before `runApp`. Custom UI libraries also need their
+  Marionette integration, or their controls will not appear in the tree.
+- **Fix:** add `marionette_flutter` and call
+  `MarionetteBinding.ensureInitialized()` at the start of debug `main()`.
+  For `material_ui`, also add `marionette_material` and pass
+  `const MarionetteConfiguration().withMaterialUi()` instead. Enable
+  `enableSessionReports` when saved screenshots/step logs are wanted. After
+  changing dependencies or binding setup, fully restart `flutter run` — hot
+  reload does not install a new binding — then connect to the new VM service
+  URI using the connector's current `uri` argument.
 
 ## Flutter & UI
 

@@ -1,8 +1,21 @@
 # Device Automation — Driving a Running Flutter App
 
-Verified setup for driving a **Flutter app on a real Android device** from
-an AI agent session — see the UI, tap it, type into it, screenshot it —
-with **zero app-code changes**.
+Verified setup for driving a **Flutter app on a real Android device or Linux
+desktop** from an AI agent session — see the UI, tap it, type into it,
+screenshot it — with a **one-time debug binding setup** in the app.
+
+## Prerequisite — initialize the app
+
+A VM service alone is not enough. Add `marionette_flutter` and initialize
+`MarionetteBinding` before `runApp` in debug builds. Custom UI libraries need
+their integration too; for `material_ui`, add `marionette_material` and pass
+`const MarionetteConfiguration().withMaterialUi()` to
+`MarionetteBinding.ensureInitialized`. Enable `enableSessionReports` if you
+want saved screenshots and step logs. Full documentation:
+https://marionette.leancode.co/docs/
+
+After changing dependencies or binding setup, fully restart `flutter run`;
+hot reload does not install a new binding.
 
 ## Marionette MCP lanes
 
@@ -27,7 +40,7 @@ tree, supports hot reload, and can inspect widget properties directly.
 
    ```ts
    await tools.mcp_marionette.connect({
-     vmServiceUri: 'http://127.0.0.1:54321/abc123=',
+     uri: 'http://127.0.0.1:54321/abc123=',
      session_title: 'my-flow',
    });
    ```
