@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.7 · **Date:** 2026-12-31
+> **Version:** 2.8 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,12 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.8 — Fixed navigation guidance to match the proven pattern (Navigator
+>   1.0 + central route class as default; go_router only for deep
+>   links/web). Added desktop layout rule + trap #11 (screens and dialogs
+>   stretch full-width on large monitors — cap via `MaterialApp.builder`
+>   + central modal helper). Added missing DO/DON'T rows (barrels,
+>   centralized metrics, initState async, desktop widths).
 > - 2.7 — Standardized the UI layer for all new Flutter apps: all UI code
 >   under `app/lib/ui/` (theme/, screens/, widgets/, utils/ + per-directory
 >   barrels), cross-directory imports via barrels (same-directory imports
@@ -162,12 +168,14 @@ retrievability — not a re-derived forgetting curve formula.
   answer from memory.
 
 ### 2.1 Navigation
-- Use **go_router** for declarative routing, or Navigator 2.0 for complex flows.
+- **Default for simple apps: Navigator 1.0** with app-wide behavior (e.g.
+  the transition animation) in ONE central route class used at every push
+  site — never per screen. go_router is overkill until you need it.
+- Use **go_router** only for declarative URL-based routing (deep links,
+  web, guards); Navigator 2.0 for complex flows needing fine control.
 - Route params must be **serializable primitives** (`String`, `int`). Complex
   state lives in Provider/Riverpod — never in route params.
 - Use typed route names as constants, never raw strings scattered across files.
-- App-wide navigation behavior (e.g. the page transition animation) is defined
-  in ONE central route class used at every push site — never per screen.
 
 ### 2.2 Platform channels & native code
 - Prefer pure-Dart packages over platform-channel packages when possible.
@@ -208,12 +216,15 @@ retrievability — not a re-derived forgetting curve formula.
   `SingleChildScrollView` + `Padding` or `Scaffold.resizeToAvoidBottomInset`.
 - No fixed heights on dynamic-text containers; ≥ 48×48dp touch targets.
 - Never render raw strings/numbers outside `Text` widgets.
+- **Desktop windows:** cap content in a centered max-width column ONCE via
+  `MaterialApp.builder`; cap dialogs narrower in a central modal helper —
+  never let screens stretch full-width on large monitors (trap #11).
 - Full detail: [flutter.md](docs/flutter.md).
 
 ### 2.7 Recommended library stack
 - State: `flutter_riverpod` (default) · `provider` (legacy only)
 - Local DB: `drift` (SQLite) · `shared_preferences` (simple key-value)
-- Navigation: `go_router`
+- Navigation: Navigator 1.0 + central route class (default) · `go_router` (deep links/web only)
 - HTTP: `dio` or `http`
 - Backend: `supabase_flutter` (remote)
 - Full detail: [flutter.md §7](docs/flutter.md).
@@ -368,7 +379,11 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
 | Streams + `StreamBuilder` when data changes without user action; Future + re-fetch is fine for single-user CRUD | Use `setState` for app-wide state |
 | Use `path: ../engine` dependency | Copy-paste code between engine and app |
 | Swap backend via `db_provider.dart` only | Scatter backend calls across the app |
-| Use `go_router` or Navigator 2.0 for routing | Scatter raw route name strings across files |
+| Navigator 1.0 + one central route class for simple apps; go_router only for deep links/web | Scatter raw route name strings across files |
+| Cross-directory imports via directory barrels; siblings import direct | Import 10 individual files across directories |
+| Centralize UI-wide tweaks (button metrics, widths, transitions) in token files / one route class | Scatter styles and transitions across screens |
+| Create streams/futures once in `initState` | Create them in `build()` — resets builders to loading (trap #10) |
+| Cap desktop content in a centered max-width column; cap dialogs narrower | Let screens/dialogs stretch full-width on large monitors (trap #11) |
 | Keep route params serializable primitives | Pass callbacks/objects in route params |
 | Put cross-screen state in Riverpod | Merge results back through navigation params |
 | Use `const` constructors everywhere possible | Skip `const` on immutable widgets |

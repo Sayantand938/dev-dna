@@ -185,6 +185,25 @@ here in the same format so the next project never pays twice.
   over one-shot futures — it re-emits on every write, so views stay
   fresh without refetching and without ever flashing a skeleton again.
 
+### 11. Flutter desktop apps stretch content full-width on large monitors
+- **Symptom:** on a wide desktop window (1440p/4k), screens and dialogs
+  span edge-to-edge — a home screen or a "new item" modal stretches
+  across ~2500px, with form fields and buttons comically wide. Looks
+  broken and unpolished; the same code looks fine on a phone.
+- **Root cause:** Flutter layouts fill the constraints they're offered.
+  `Scaffold.body` takes the full window width, and `showDialog`'s default
+  `insetPadding` (40px horizontal) scales with the window — on a 2560px
+  monitor the dialog is ~2480px wide, and a child with
+  `crossAxisAlignment: stretch` fills every bit of it. Nothing caps
+  content width, because mobile never needs a cap.
+- **Fix:** cap content width centrally, ONCE — wrap the app's Navigator
+  in `MaterialApp.builder` with `Center` + `ConstrainedBox(maxWidth:
+  720)` so every screen inherits a centered column (narrow windows keep
+  full width automatically), and cap dialogs narrower still
+  (`ConstrainedBox(maxWidth: 480)`) inside ONE central adaptive-modal
+  helper rather than per call site. Keep the width constants in the
+  layout tokens file so they stay one-line tweaks.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.

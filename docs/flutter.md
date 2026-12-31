@@ -7,14 +7,19 @@ Flutter / Dart project.
 
 ## 1. Navigation
 
-- Use **go_router** for declarative, URL-based routing. Use Navigator 2.0
-  (pages API) for complex flows that need fine-grained control.
+- **Default for simple apps: Navigator 1.0** (`MaterialPageRoute`-style
+  pushes) with app-wide behavior (e.g. the transition animation) defined
+  in ONE central route class used at every push site. Proven sufficient
+  for personal/tools apps — go_router is overkill until you need it.
+- Use **go_router** only when you need declarative, URL-based routing:
+  deep links, web URLs, redirects/guards (typed routes via `TypedGoRoute`
+  if available). Navigator 2.0 (pages API) for complex flows needing
+  fine-grained control.
 - Define route names as constants in a single file — never scatter raw
   strings across the codebase.
 - Pass only serializable primitive params (`String`, `int`, `bool`) via
   route parameters or query parameters. Store complex state in
   Provider/Riverpod.
-- Use typed route generation if available (go_router's `TypedGoRoute`).
 
 ## 2. Platform Channels & Native Code
 
@@ -90,14 +95,14 @@ Battle-tested defaults:
 | State management | `provider` (simple) / `flutter_riverpod` (complex) | Avoid setState for shared state |
 | Local database | `drift` (SQLite) | Type-safe, reactive, migration support |
 | Key-value storage | `shared_preferences` | Simple settings/flags only, never heavy data |
-| Navigation | `go_router` | Declarative, URL-based, deep-link ready |
+| Navigation | Navigator 1.0 + central route class (default) / `go_router` (deep links, web) | Simple stack navigation needs no routing package |
 | HTTP client | `dio` | Interceptors, cancellation, formatting |
 | JSON serialization | `json_annotation` + `build_runner` | Code-generated, type-safe |
 | Fonts | Bundled TTFs via `pubspec.yaml` | One file per weight; use `fontFamily` not `fontWeight` |
 | Icons | `Material Icons` (built-in) | Or bundled SVG via `flutter_svg` |
 | Date formatting | `intl` | `DateFormat` for display, local-date helpers for storage |
 
-## 7. Mobile Layout, Touch & Accessibility Guardrails
+## 7. Layout (Mobile & Desktop), Touch & Accessibility Guardrails
 
 - **Safe areas:** wrap screen bodies in `SafeArea` so content never overlaps
   status bars, camera cutouts, or gesture navigation bars.
@@ -111,6 +116,12 @@ Battle-tested defaults:
   area. Use `InkWell` or `GestureDetector` with visual pressed feedback.
 - **Semantics:** provide `Semantics` labels for screen readers on icon-only
   buttons and custom widgets.
+- **Desktop windows (Linux/Windows/macOS):** Flutter stretches content
+  full-width by default — on large monitors this looks broken. Cap content
+  in a centered column ONCE via `MaterialApp.builder` (`Center` +
+  `ConstrainedBox(maxWidth: …)` around the Navigator) so every screen
+  inherits it; cap dialogs narrower inside one central adaptive-modal
+  helper. Keep width constants in the layout tokens file (traps.md #11).
 
 ## 8. Imports & Code Organization
 
