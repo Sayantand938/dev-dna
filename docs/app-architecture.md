@@ -122,6 +122,18 @@ Stream emits → ref.watch() rebuilds UI
 `ref.watch()` on a `StreamProvider`. No manual state mutation — the
 database stream is the source of truth.
 
+**When streams are optional:** for single-user CRUD apps where every
+mutation is user-initiated (no multi-device sync, no background pushes,
+no time-based state), `Future`-only repositories + explicit re-fetch
+after each mutation are an acceptable, simpler alternative — no stream
+subscriptions to manage, no disposal bugs, no race conditions between
+stream events and UI state. If you choose this, document it in the
+project AGENTS.md. Streams become necessary when data can change
+without the user acting: multi-device sync, live dashboards, background
+pushes, time-based state (e.g. flashcards becoming due). Proven in
+Optika (Future-only, single optician) vs Recall (streams, time-based
+due cards).
+
 ## 5. Domain Models Pattern
 
 Domain models are **pure Dart classes** with zero dependencies. They are
@@ -376,7 +388,9 @@ class HomeScreen extends ConsumerWidget {
 - All screens are `ConsumerWidget` or `ConsumerStatefulWidget`
 - Watch `appStateProvider` via `ref.watch()`
 - Call methods via `ref.read(appStateProvider).methodName()`
-- Use `StreamBuilder` for reactive data from `watch*` methods
+- Use `StreamBuilder` for reactive data from `watch*` methods (or
+  `FutureBuilder` + re-fetch after mutations if the project documented
+  the Future-only choice)
 - **Zero** imports from `package:engine/` or `package:drift/` in any screen or widget
 
 ## 10. Engine Package Pattern
@@ -454,9 +468,11 @@ class` has zero engine imports. The impl class is in the same file.
 6. **AppState is a thin passthrough.** No business logic, no caching
    (yet). Just `_repo.method()` calls. Add complexity here when needed.
 
-7. **Reactivity via streams.** Repository `watch*` methods return
-   `Stream<T>`. UI uses `StreamBuilder`. The database is the source of
-   truth — no manual state mutation.
+7. **Reactivity is an explicit, documented choice.** Default: repository
+   `watch*` methods return `Stream<T>`, UI uses `StreamBuilder`, the
+   database is the source of truth. Exception: single-user CRUD where
+   every mutation is user-initiated may use `Future` + re-fetch instead
+   — document the choice in the project AGENTS.md.
 
 8. **Engine is testable without Flutter.** `dart test` in `engine/` —
    no emulator, no `TestWidgetsFlutterBinding`.

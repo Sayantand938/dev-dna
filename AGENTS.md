@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.3 · **Date:** 2026-12-31
+> **Version:** 2.4 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -284,8 +284,13 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
   The other file that imports the engine.
 - **`app/lib/providers.dart`** — Riverpod provider definitions
   (`recallRepositoryProvider` + `appStateProvider`).
-- **Reactivity via streams** — `watch*` methods return `Stream<T>`.
-  UI uses `StreamBuilder`. Database is the source of truth.
+- **Reactivity is an explicit choice** — default: `watch*` methods return
+  `Stream<T>`, UI uses `StreamBuilder` (fits data that changes without
+  user action: time-based due cards, multi-device sync, background
+  pushes). Acceptable alternative for single-user CRUD where every
+  mutation is user-initiated: `Future` methods + re-fetch after each
+  mutation — document the choice in the project AGENTS.md (proven in
+  Optika).
 - **Only 2 files import the engine:** `db_provider.dart` + repository impl.
   Verify: `grep -rln "package:engine\|package:drift" app/lib/`
 - Simpler single-package alternative for trivial apps:
@@ -335,7 +340,7 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
 | Define repository interface in `app/lib/data/` against domain types | Define repository interface in the engine |
 | Let only `db_provider.dart` + repository impl import the engine | Import engine/drift in UI widgets or screens |
 | Use `AppState` as thin passthrough between UI and repository | Call repository directly from UI widgets |
-| Use Riverpod `Provider` + `StreamBuilder` for reactivity | Use `setState` for app-wide state |
+| Streams + `StreamBuilder` when data changes without user action; Future + re-fetch is fine for single-user CRUD | Use `setState` for app-wide state |
 | Use `path: ../engine` dependency | Copy-paste code between engine and app |
 | Swap backend via `db_provider.dart` only | Scatter backend calls across the app |
 | Use `go_router` or Navigator 2.0 for routing | Scatter raw route name strings across files |

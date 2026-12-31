@@ -38,8 +38,10 @@ Screens ──▶ AppState ──▶ Repository interface ──▶ Repository i
   entities — even the local implementation. UI code already `await`s
   everything, so a real backend drops in without changing call sites.
 - **Reactive queries return `Stream<T>`** (`watchDecks()`,
-  `watchNotesForDeck()`). One-shot queries return `Future<T>`
-  (`listDecks()`, `getDeck()`).
+  `watchNotesForDeck()`) when data can change without user action.
+  One-shot queries return `Future<T>` (`listDecks()`, `getDeck()`).
+  Single-user CRUD may use Future-only + re-fetch after mutations —
+  document the choice in the project AGENTS.md.
 - Method shapes mirror real DB calls (`list`, `getById`, `create`, `update`,
   `delete`, plus domain-specific queries) — not UI-shaped helpers.
 - **Create methods return the created id** (`Future<int>`) so callers can
