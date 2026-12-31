@@ -132,18 +132,22 @@ here in the same format so the next project never pays twice.
   still shows the old code; (b) seed / init-once data never changes no
   matter how many reloads; (c) a fix "doesn't work" and the layout looks
   half-old/half-new — because state from the *previous* code version
-  survived the reload and is still driving the render.
+  survived the reload and is still driving the render; (d) a source-verified
+  `ThemeData` edit still shows the old color/elevation after hot reload.
 - **Root cause:** Hot reload re-renders mounted widgets with new code but
   does NOT re-run `initState` or module-level initialization (repository
-  seed data, singletons) and deliberately PRESERVES widget state. When the
-  app was backgrounded during the edits, the reload may not be delivered
-  at all until a full restart.
+  seed data, singletons) and deliberately PRESERVES widget state. Inherited
+  theme/state can keep producing the old effective style. When the app was
+  backgrounded during the edits, the reload may not be delivered at all
+  until a full restart.
 - **Fix:** after touching seed data or init-once logic, do a FULL restart
-  (stop and `flutter run` again) — never trust hot reload for it. When
-  debugging a fix that "doesn't work", fully unmount/remount the widget
-  (navigate away and back, or restart) to flush preserved state before
-  concluding the new code is broken. Verify fixes on fresh state, not on a
-  reload-surviving screen.
+  (stop and `flutter run` again) — never trust hot reload for it. For a
+  source-verified `ThemeData`/inherited-theme edit that still looks unchanged
+  after `hot_reload()`, call `hot_restart()` (or fully restart) before
+  changing the theme again. When debugging any other fix that "doesn't work",
+  fully unmount/remount the widget (navigate away and back, or restart) to
+  flush preserved state before concluding the new code is broken. Verify fixes
+  on fresh state, not on a reload-surviving screen.
 
 ## Device Automation
 

@@ -163,8 +163,10 @@ lane.
 2. **Re-read bounds after scrolling** before using coordinate taps; old
    coordinates may hit a different widget.
 3. **Hot reload preserves state.** Use `hot_restart()` after changes to
-   `main()`, bootstrap, global singletons, or state shape. Use a full process
-   restart after dependency or binding changes.
+   `main()`, bootstrap, global singletons, state shape, or `ThemeData` /
+   inherited themes. If a source-verified theme edit still shows old styling
+   after `hot_reload()`, restart before debugging the theme itself. Use a full
+   process restart after dependency or binding changes.
 4. **Session paths:** reports land in
    `.marionette/sessions/<title>-<timestamp>/` under `session_dir` (or the
    working directory by default). Add `.marionette/` to `.gitignore` when that
