@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.10 · **Date:** 2026-12-31
+> **Version:** 2.11 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.11 — Added a task→doc router table inside this file (after the
+>   Contents TOC) so agents that read only AGENTS.md know which detailed
+>   doc to open; includes the `grep -n "^##"` tip for listing any doc's
+>   structure. No rule changes. Navigation work is now complete.
 > - 2.10 — Added in-file tables of contents (GitHub anchor links) to all
 >   substantial docs: this file, app-architecture.md, flutter.md,
 >   ui-styling.md, ux-patterns.md, data-layer.md, traps.md, and
@@ -129,6 +133,24 @@
 - [6. Verification gates (run before declaring done)](#6-verification-gates-run-before-declaring-done)
 - [7. Agent workflow rules](#7-agent-workflow-rules)
 - [8. Quick reference — DO / DON'T](#8-quick-reference--do--dont)
+
+**Task router — which doc to open:**
+
+| Your task | Open this |
+|---|---|
+| Scaffolding a new Flutter app | [templates/project-scaffold.md](templates/project-scaffold.md), then [docs/app-architecture.md](docs/app-architecture.md) |
+| Any Flutter coding task | [docs/flutter.md](docs/flutter.md) |
+| Styling, theming, design tokens | [docs/ui-styling.md](docs/ui-styling.md) |
+| Designing screens & flows | [docs/ux-patterns.md](docs/ux-patterns.md) |
+| Simpler app, no engine split | [docs/data-layer.md](docs/data-layer.md) |
+| Driving a running app on a device | [docs/device-automation.md](docs/device-automation.md) |
+| Debugging anything silent or bizarre | [docs/traps.md](docs/traps.md) — scan BEFORE debugging |
+| Writing project docs or specs | [templates/INDEX.md](templates/INDEX.md) |
+| Full repo map | [INDEX.md](INDEX.md) |
+
+*Agent tip: `grep -n "^##" <file>` lists any doc's section structure
+instantly — use it instead of reading whole files when you only need
+the map.*
 
 ## 1. Universal engineering guardrails (any project)
 
