@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.8 · **Date:** 2026-12-31
+> **Version:** 2.9 · **Date:** 2026-12-31
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.9 — Added navigation indexes: root `INDEX.md` (repo map + reading
+>   order), `docs/INDEX.md` (per-topic map with when-to-read), and
+>   `templates/INDEX.md`; README links to all three. No rule changes.
 > - 2.8 — Fixed navigation guidance to match the proven pattern (Navigator
 >   1.0 + central route class as default; go_router only for deep
 >   links/web). Added desktop layout rule + trap #11 (screens and dialogs

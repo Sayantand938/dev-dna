@@ -6,6 +6,8 @@ reusable across **every** project, not tied to any single app.
 > **Stack focus:** Flutter / Dart for the mobile-specific docs. The universal
 > engineering rules in `AGENTS.md` Section 1 apply to any project, any stack.
 
+> **Repo map:** [INDEX.md](INDEX.md) · [docs/](docs/INDEX.md) · [templates/](templates/INDEX.md)
+
 ---
 
 ## How to use this repo
