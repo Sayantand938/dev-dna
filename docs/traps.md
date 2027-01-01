@@ -424,6 +424,35 @@ here in the same format so the next project never pays twice.
   `flutter/material.dart` imports in older code/docs as legacy to migrate,
   and never "fix" the deprecation by removing `material_ui` from pubspec.
 
+### 21. Automated paste/keystroke tests type into the wrong window when focus is assumed
+- **Symptom:** an inject test (wl-copy + wtype Ctrl+V, or any simulated
+  keystrokes) lands text in the agent's own terminal or the user's focused
+  window instead of the intended scratch window; the user has to clear the
+  input line afterwards. Text is never executed, but it pollutes whatever
+  had focus.
+- **Root cause:** launching a window (`nohup … &`, `hyprctl dispatch exec`)
+  does NOT guarantee it takes focus, and focus was never verified before
+  sending keystrokes. On Wayland there is no "send keys to window X" —
+  wtype and friends always target the *focused* window.
+- **Fix:** before any inject/keystroke test, verify the target with the
+  read-only `hyprctl activewindow` (class/title must match the scratch
+  window). Better: verify paste *content* via `wl-paste` piped to a log
+  instead of relying on window focus, and have a human focus a scratch
+  field for the final end-to-end. Never send keystrokes on assumed focus.
+
+### 22. Hyprland 0.57 `hyprctl dispatch exec` breaks on commands with spaces (Lua parsing)
+- **Symptom:** `hyprctl dispatch exec "kitty --class foo cat"` fails with
+  `error: 3 [string "return hl.dispatch(exec kitty --class scratch..."]:1:
+  ')' expected near 'kitty'` — the command string is parsed as Lua.
+- **Root cause:** Hyprland 0.57 moved hyprctl dispatch argument parsing to
+  a Lua evaluator; multi-word exec arguments no longer survive the old
+  shell-style quoting.
+- **Fix:** don't fight it — launch apps directly (`nohup kitty --class foo
+  cat &`) and use read-only hyprctl queries (`clients`, `activewindow`),
+  which work fine; pipe test inputs/outputs through files for logging. If
+  dispatch is unavoidable, check the 0.57 release notes for the new
+  quoting syntax.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
