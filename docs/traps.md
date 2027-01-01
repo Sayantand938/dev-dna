@@ -30,6 +30,7 @@ here in the same format so the next project never pays twice.
   - [17. Generated Drift libraries cannot see captured private generators](#17-generated-drift-libraries-cannot-see-captured-private-generators)
   - [18. SQLite cannot ADD COLUMN a non-null unique value](#18-sqlite-cannot-add-column-a-non-null-unique-value)
   - [21. Shared parent timestamps let note sync revert newer deck edits](#21-shared-parent-timestamps-let-note-sync-revert-newer-deck-edits)
+  - [27. drift `insertOnConflictUpdate` targets only the primary key — upserts on a natural unique key fail](#27-drift-insertonconflictupdate-targets-only-the-primary-key--upserts-on-a-natural-unique-key-fail)
 - [Web](#web)
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
@@ -239,6 +240,24 @@ here in the same format so the next project never pays twice.
   deck metadata edits, and store deletion tombstones with independent
   timestamps. Add a two-device regression test where a newer deck rename
   survives an older deck record carrying a newer note edit.
+
+### 27. drift `insertOnConflictUpdate` targets only the primary key — upserts on a natural unique key fail
+- **Symptom:** calling `into(table).insertOnConflictUpdate(companion)` to
+  upsert on a unique non-PK column (e.g. an external natural key like
+  `video_id`) throws `SqliteException: UNIQUE constraint failed` on the
+  second insert. The generated SQL shows `ON CONFLICT("id") DO UPDATE` —
+  the integer PK, not the unique column being upserted.
+- **Root cause:** drift generates the conflict target from the table's
+  primary key; there is no public API to name a different unique column
+  as the conflict target. With an auto-increment integer PK and a
+  separate unique natural key, the insert path always attempts a new row
+  and collides with the unique constraint.
+- **Fix:** select-then-write inside a `transaction()`, keyed on the
+  natural key: select by the unique column; insert if absent, otherwise
+  update by the integer PK. Keep integer auto-increment PKs (architecture
+  rule) and let the repository impl map external string ids. Caught by a
+  simple idempotency test (insert same natural key twice → one row,
+  updated fields) — always write that test for any upsert method.
 
 ## Web
 
