@@ -60,6 +60,13 @@ Screens ──▶ AppState ──▶ Repository interface ──▶ Repository i
   never by the UI.
 - Errors are thrown by implementations; `AppState` or the UI surfaces them
   consistently (one error-handling path, not per-screen try/catch sprawl).
+- **Raw SQL must use generated storage names, not Dart identifiers.** Drift's
+  default table and column names are snake_case (for example, a Dart
+  `appSettings` table may be `app_settings` in SQLite). Inspect
+  `database.g.dart`, `sqlite_master`, or `pragma_table_info(...)` before
+  writing `customStatement` SQL, and exercise every custom migration statement
+  with a test that starts at the previous schema version. Prefer drift's
+  query builder/companions when they express the operation (trap #13).
 
 ## 3. State layout
 

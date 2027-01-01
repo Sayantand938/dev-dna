@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.14 · **Date:** 2026-12-31
+> **Version:** 2.15 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,8 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.15 — Added trap #13 and a drift guardrail: raw SQL must use generated
+>   storage names (usually snake_case), not Dart table/field identifiers.
 > - 2.14 — Clarified trap #6 and Marionette guidance: use `hot_restart()` after
 >   ThemeData/inherited-theme edits when hot reload leaves old styling visible.
 > - 2.13 — Expanded device-automation into a copy-paste Marionette connection
@@ -393,6 +395,10 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
   Optika).
 - **Only 2 files import the engine:** `db_provider.dart` + repository impl.
   Verify: `grep -rln "package:engine\|package:drift" app/lib/`
+- **Raw drift SQL uses generated storage names**, usually snake_case — never
+  assume Dart table/field identifiers are valid SQLite identifiers. Check the
+  generated schema and cover custom migration SQL with a migration test
+  (trap #13).
 - Simpler single-package alternative for trivial apps:
   [`docs/data-layer.md`](docs/data-layer.md).
 
@@ -439,6 +445,7 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
 | Put domain models in `app/lib/domain/` with zero imports | Put domain models in the engine package |
 | Define repository interface in `app/lib/data/` against domain types | Define repository interface in the engine |
 | Let only `db_provider.dart` + repository impl import the engine | Import engine/drift in UI widgets or screens |
+| Use generated storage names in raw drift SQL | Assume Dart getters are SQLite identifiers (trap #13) |
 | Use `AppState` as thin passthrough between UI and repository | Call repository directly from UI widgets |
 | Streams + `StreamBuilder` when data changes without user action; Future + re-fetch is fine for single-user CRUD | Use `setState` for app-wide state |
 | Use `path: ../engine` dependency | Copy-paste code between engine and app |

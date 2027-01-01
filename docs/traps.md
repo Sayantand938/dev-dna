@@ -22,6 +22,7 @@ here in the same format so the next project never pays twice.
   - [7. Async gap leaves a submitting/loading flag stuck true](#7-async-gap-leaves-a-submittingloading-flag-stuck-true)
 - [Data & Dates](#data--dates)
   - [4. Dates shift by one day in non-UTC timezones](#4-dates-shift-by-one-day-in-non-utc-timezones)
+  - [13. Drift raw SQL uses Dart identifiers instead of generated SQL names](#13-drift-raw-sql-uses-dart-identifiers-instead-of-generated-sql-names)
 - [Web](#web)
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
@@ -106,6 +107,19 @@ here in the same format so the next project never pays twice.
   (appointments, birthdays, due dates) as local `YYYY-MM-DD` date-only
   strings — especially **before** wiring a backend that filters by date.
   Build the string from local getters: `"${d.year}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}"`.
+
+### 13. Drift raw SQL uses Dart identifiers instead of generated SQL names
+- **Symptom:** a migration or `customStatement` fails with `no such table` or
+  `no such column` even though the drift table/getter exists and the migration
+  created it. Names in the error look like `appSettings` or `fsrsParameters`.
+- **Root cause:** drift's Dart API identifiers are not necessarily its SQL
+  identifiers. Default generated table and column names are snake_case, while
+  raw SQL bypasses the query builder and receives no automatic renaming.
+- **Fix:** inspect `database.g.dart` (table `$name` and column metadata),
+  `sqlite_master`, or `pragma_table_info(...)` and use the actual storage names
+  (for example `app_settings` and `fsrs_parameters`). Prefer drift companions /
+  the query builder when they express the operation, and add a migration test
+  starting at the previous schema version whenever custom SQL is unavoidable.
 
 ## Web
 
