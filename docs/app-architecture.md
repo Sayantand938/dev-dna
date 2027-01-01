@@ -158,6 +158,14 @@ pushes, time-based state (e.g. flashcards becoming due). Proven in
 Optika (Future-only, single optician) vs Recall (streams, time-based
 due cards).
 
+**Record-level sync versions:** when using last-write-wins, each mutable
+record needs its own `updatedAt`. A note's content, tags, card progress, and
+review history may travel as one versioned unit, but those writes must not
+advance the parent deck's metadata timestamp. Otherwise an older deck name
+with a newer note timestamp can overwrite a genuinely newer deck rename.
+Touch a deck timestamp only for deck metadata edits; use deletion tombstones
+with their own timestamps (trap #21).
+
 ## 5. Domain Models Pattern
 
 Domain models are **pure Dart classes** with zero dependencies. They are

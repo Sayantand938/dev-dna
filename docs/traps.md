@@ -27,6 +27,7 @@ here in the same format so the next project never pays twice.
   - [16. Drift client defaults do not run for raw SQL inserts](#16-drift-client-defaults-do-not-run-for-raw-sql-inserts)
   - [17. Generated Drift libraries cannot see captured private generators](#17-generated-drift-libraries-cannot-see-captured-private-generators)
   - [18. SQLite cannot ADD COLUMN a non-null unique value](#18-sqlite-cannot-add-column-a-non-null-unique-value)
+  - [21. Shared parent timestamps let note sync revert newer deck edits](#21-shared-parent-timestamps-let-note-sync-revert-newer-deck-edits)
 - [Web](#web)
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
@@ -177,6 +178,22 @@ here in the same format so the next project never pays twice.
   valid value, copy all relationships, and test the upgrade from the previous
   schema version. Guard the rebuild so branches that already recreate the
   table do not attempt to add the column twice.
+
+### 21. Shared parent timestamps let note sync revert newer deck edits
+- **Symptom:** after last-write-wins sync, a deck rename on one device is
+  replaced by an older name from the other device, even though the rename
+  was newer. The opposing device had only edited a note or reviewed a card.
+- **Root cause:** note/progress writes also advanced the parent deck's
+  `updatedAt`. The sync merge therefore treated the deck's old metadata as a
+  newer deck version and correctly applied last-write-wins to the wrong
+  timestamp. Record-level conflict resolution cannot share one timestamp
+  across independently mutable records.
+- **Fix:** give each mutable record its own version timestamp. Note content,
+  tags, card progress, and reviews may be applied as one note version, but
+  they must not touch the deck timestamp. Advance a deck timestamp only for
+  deck metadata edits, and store deletion tombstones with independent
+  timestamps. Add a two-device regression test where a newer deck rename
+  survives an older deck record carrying a newer note edit.
 
 ## Web
 

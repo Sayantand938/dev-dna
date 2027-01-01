@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.20 · **Date:** 2027-01-01
+> **Version:** 2.21 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.21 — Added trap #21 and a record-level sync rule: last-write-wins
+>   timestamps belong to one mutable record; note/progress writes must not
+>   advance a parent deck's metadata timestamp and revert a newer rename.
 > - 2.20 — Added trap #20 and a styling-rule clarification: Flutter 3.50
 >   deprecated `flutter/material.dart` in favor of the first-party
 >   `material_ui` package; it is the framework, not a banned UI kit.
@@ -418,6 +421,11 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
   mutation is user-initiated: `Future` methods + re-fetch after each
   mutation — document the choice in the project AGENTS.md (proven in
   Optika).
+- **Record-level LWW sync uses independent record timestamps.** Note,
+  tag, card, and review writes must not advance the parent deck's metadata
+  timestamp; otherwise an older deck name can beat a newer rename during
+  sync. Touch each timestamp only for edits to the record it versions, and
+  give deletions their own tombstone timestamps (trap #21).
 - **Only 2 files import the engine:** `db_provider.dart` + repository impl.
   Verify: `grep -rln "package:engine\|package:drift" app/lib/`
 - **Raw drift SQL uses generated storage names**, usually snake_case — never
