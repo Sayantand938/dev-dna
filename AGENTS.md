@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.18 · **Date:** 2027-01-01
+> **Version:** 2.19 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.19 — Added trap #19: a mic that captures only constant broadband hiss
+>   (software unmuted, hardware key toggles silence↔hiss, loud sounds never
+>   register) means the mic element is not in the circuit — diagnose with a
+>   level meter + mixer check, then BIOS/hardware, not more software.
 > - 2.18 — Added traps #16–18 and Drift migration guardrails: client defaults
 >   do not apply to raw SQL, generated libraries cannot capture private
 >   generators, and non-null unique columns require a table-rebuild migration.

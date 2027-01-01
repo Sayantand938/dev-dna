@@ -341,6 +341,35 @@ here in the same format so the next project never pays twice.
   fail before the fix and pass afterward, and exercise the real device
   flow too.
 
+### 19. Mic captures only constant broadband hiss — software unmuted, but no voice ever registers
+- **Symptom:** voice typing / ASR always returns empty. A live level meter
+  shows a flat ~−36 dB that barely reacts to loud sounds (a phone at full
+  volume nearby, clapping). The laptop's hardware mic-mute key toggles
+  between digital silence (−91 dB) and the hiss. `wpctl status` shows the
+  source unmuted at 100%.
+- **Root cause:** the mic element is not in the circuit, so the capture is
+  the ADC preamp's self-noise at high gain — not room sound. Software
+  config can be perfect while this happens: jack detection reports the
+  internal mic present, capture gain maxed, source unmuted. Usual causes:
+  the hardware mute switch engaged at a level software cannot override
+  (WirePlumber mirrors the key into software mute; `wpctl set-mute 0`
+  clears only the software flag and "opens" the path to self-noise, which
+  is easily mistaken for a working mic), a BIOS/UEFI "integrated
+  microphone" disable, or a dead capsule / broken internal wiring.
+  Diagnostic signature: broadband hiss (energy spread across the spectrum,
+  only a few dB down when high-passed) that never responds to acoustic
+  events.
+- **Fix:** diagnose, don't guess. (1) Live meter: `ffmpeg -f pulse -i
+  default -ar 16000 -ac 1 -f f32le - | python3 <RMS bar script>`;
+  (2) toggle the hardware mic key while watching — OFF must give digital
+  silence; (3) check `amixer -c 0 scontents`: internal-mic jack present,
+  boost maxed, Capture on; (4) make a loud sound directly at the laptop —
+  a working mic at +60 dB gain must jump ≥20 dB. If it doesn't, stop
+  debugging software: check the BIOS integrated-mic setting / physical
+  privacy slider, then treat it as hardware failure. ASR and voice tools
+  need zero changes for a USB or Bluetooth (HFP profile) mic — any
+  PipeWire default source works.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
