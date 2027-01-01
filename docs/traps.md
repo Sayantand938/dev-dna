@@ -17,6 +17,7 @@ here in the same format so the next project never pays twice.
 - [Shell & Process](#shell--process)
   - [1. `pkill -f` matches its own command line and kills your own shell](#1-pkill--f-matches-its-own-command-line-and-kills-your-own-shell)
   - [15. Concurrent Flutter build modes corrupt shared outputs](#15-concurrent-flutter-build-modes-corrupt-shared-outputs)
+  - [22. Android target-platform leaves third-party AAR libraries from other ABIs](#22-android-target-platform-leaves-third-party-aar-libraries-from-other-abis)
 - [Async & Data](#async--data)
   - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
   - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
@@ -69,6 +70,25 @@ here in the same format so the next project never pays twice.
   the release command's actual exit code, then start a fresh debug process
   and copy its new VM service URI. A fresh sequential run is the check that
   distinguishes this output race from a source-code failure.
+
+### 22. Android `target-platform` leaves third-party AAR libraries from other ABIs
+- **Symptom:** `flutter build apk --release --target-platform android-arm64`
+  succeeds, but `zipinfo` shows `lib/arm64-v8a`, `lib/armeabi-v7a`, and
+  `lib/x86_64`. Flutter's `libapp.so` and `libflutter.so` are ARM64-only,
+  while camera/ML Kit or other AAR dependencies still contribute their own
+  ABIs. Adding an NDK `abiFilters` block to the release build type did not
+  remove those AAR inputs.
+- **Root cause:** the target-platform flag controls Flutter's compilation
+  inputs, not every native library packaged from third-party AARs. NDK
+  filtering and final package contents are separate concerns; a successful
+  Gradle build therefore does not prove the APK is single-ABI.
+- **Fix:** for a strict build-type-specific package, use
+  `androidComponents.onVariants(selector().withBuildType("release"))` and add
+  patterns such as `lib/armeabi-v7a/**`, `lib/x86/**`, and `lib/x86_64/**`
+  to `variant.packaging.jniLibs.excludes`. Rebuild, then inspect the actual
+  APK with `zipinfo -1` and `aapt2 dump badging` (`native-code`). In the
+  verified Recall build this reduced the release APK from 42.4 MB to 29.8 MB
+  and left only `arm64-v8a`.
 
 ## Async & Data
 

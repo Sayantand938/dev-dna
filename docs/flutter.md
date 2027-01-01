@@ -55,6 +55,14 @@ Flutter / Dart project.
   explicitly manages them (i.e., not using `flutter create` defaults).
 - For Flutter plugins with native code, verify they support your target
   platforms (Android, iOS, Linux, Windows, macOS, Web) before installing.
+- **Inspect the final APK's ABI directories for ABI-specific releases.**
+  `flutter build apk --target-platform android-arm64` filters Flutter's own
+  inputs but does not guarantee removal of JNI libraries contributed by AAR
+  dependencies. When strict ABI packaging is required, exclude the other
+  paths through `androidComponents.onVariants(...).packaging.jniLibs.excludes`
+  for the intended build type, then verify with `zipinfo` and
+  `aapt2 dump badging` (`native-code`) rather than trusting the build flag
+  (trap #22).
 
 ## 3. State Management
 

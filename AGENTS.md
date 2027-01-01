@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.21 · **Date:** 2027-01-01
+> **Version:** 2.22 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.22 — Added trap #22 and an APK verification rule: Android
+>   `--target-platform` does not necessarily remove third-party AAR JNI
+>   libraries for other ABIs; strict releases need packaging exclusions and
+>   inspection of the final APK.
 > - 2.21 — Added trap #21 and a record-level sync rule: last-write-wins
 >   timestamps belong to one mutable record; note/progress writes must not
 >   advance a parent deck's metadata timestamp and revert a newer rename.
@@ -275,6 +279,10 @@ retrievability — not a re-derived forgetting curve formula.
   edit `android/` or `ios/` manually unless the project explicitly uses them.
 - For Flutter plugins with native code, verify they support your target
   platforms before installing.
+- **Verify the final APK for strict ABI releases.** `--target-platform` does
+  not necessarily remove third-party AAR libraries for other ABIs. Use
+  variant-level `packaging.jniLibs.excludes` when required, then inspect the
+  APK with `zipinfo` and `aapt2 dump badging` (trap #22).
 
 ### 2.3 State management
 - **Riverpod** (`flutter_riverpod`) is the **default** for all new apps.
