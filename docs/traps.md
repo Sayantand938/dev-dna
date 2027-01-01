@@ -24,6 +24,9 @@ here in the same format so the next project never pays twice.
 - [Data & Dates](#data--dates)
   - [4. Dates shift by one day in non-UTC timezones](#4-dates-shift-by-one-day-in-non-utc-timezones)
   - [13. Drift raw SQL uses Dart identifiers instead of generated SQL names](#13-drift-raw-sql-uses-dart-identifiers-instead-of-generated-sql-names)
+  - [16. Drift client defaults do not run for raw SQL inserts](#16-drift-client-defaults-do-not-run-for-raw-sql-inserts)
+  - [17. Generated Drift libraries cannot see captured private generators](#17-generated-drift-libraries-cannot-see-captured-private-generators)
+  - [18. SQLite cannot ADD COLUMN a non-null unique value](#18-sqlite-cannot-add-column-a-non-null-unique-value)
 - [Web](#web)
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
@@ -138,6 +141,42 @@ here in the same format so the next project never pays twice.
   (for example `app_settings` and `fsrs_parameters`). Prefer drift companions /
   the query builder when they express the operation, and add a migration test
   starting at the previous schema version whenever custom SQL is unavoidable.
+
+### 16. Drift client defaults do not run for raw SQL inserts
+- **Symptom:** inserts through the Drift query builder succeed, but a test
+  fixture or migration using `customStatement` / raw SQL fails with
+  `NOT NULL constraint failed` on a column that has a `clientDefault`.
+- **Root cause:** `clientDefault` is Dart-side query-builder behavior. Raw
+  SQL bypasses it, so SQLite receives no value and no database default exists.
+- **Fix:** supply the value explicitly in every raw SQL insert, or define a
+  real SQL default when the database itself must generate it. Keep raw SQL
+  fixtures aligned with the current schema and run the full test suite after
+  adding a required column.
+
+### 17. Generated Drift libraries cannot see captured private generators
+- **Symptom:** build_runner succeeds, but compiling the app fails inside
+  `database.g.dart` with `Undefined name '_someGenerator'` for a table's
+  `clientDefault` closure.
+- **Root cause:** Drift moves the closure into the generated library. A
+  private top-level variable captured from the table library is not visible
+  there, even though the closure type-checks in its original location.
+- **Fix:** construct the generator inside the closure itself, for example
+  `.clientDefault(() => const Uuid().v4())`, or use a public generator that
+  the generated library imports. Regenerate with build_runner; never
+  hand-edit `database.g.dart`.
+
+### 18. SQLite cannot ADD COLUMN a non-null unique value
+- **Symptom:** migration fails with `Cannot add a NOT NULL column with
+  default value NULL` or `Cannot add a UNIQUE column` while adding a permanent
+  public identifier to an existing populated table.
+- **Root cause:** SQLite restricts `ALTER TABLE ... ADD COLUMN`; it cannot
+  add a unique column directly, and a non-null column needs a valid non-null
+  default that SQLite cannot express for per-row random UUIDs.
+- **Fix:** rebuild the table with Drift's `migrator.alterTable(TableMigration(...))`.
+  Add the column in the new schema, backfill each existing row with a distinct
+  valid value, copy all relationships, and test the upgrade from the previous
+  schema version. Guard the rebuild so branches that already recreate the
+  table do not attempt to add the column twice.
 
 ## Web
 

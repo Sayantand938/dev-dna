@@ -67,6 +67,13 @@ Screens ──▶ AppState ──▶ Repository interface ──▶ Repository i
   writing `customStatement` SQL, and exercise every custom migration statement
   with a test that starts at the previous schema version. Prefer drift's
   query builder/companions when they express the operation (trap #13).
+- **Drift `clientDefault` does not apply to raw SQL.** Supply required values
+  explicitly in raw inserts, and construct client-default generators inside
+  the closure so the generated Drift library can resolve them. Never hand-edit
+  generated database files (traps #16–17).
+- **SQLite cannot `ADD COLUMN` a non-null unique value.** Rebuild the table
+  with `migrator.alterTable(TableMigration(...))`, backfill distinct values,
+  and test the upgrade from the previous schema version (trap #18).
 
 ## 3. State layout
 

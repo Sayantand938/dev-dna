@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.17 · **Date:** 2027-01-01
+> **Version:** 2.18 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.18 — Added traps #16–18 and Drift migration guardrails: client defaults
+>   do not apply to raw SQL, generated libraries cannot capture private
+>   generators, and non-null unique columns require a table-rebuild migration.
 > - 2.17 — Added trap #15 and a verification guardrail: same-project
 >   Flutter build/run commands must be sequential; concurrent debug/release
 >   commands can race shared outputs and cause `Invalid ELF path`.
@@ -412,6 +415,13 @@ UI (ConsumerWidget) ──▶ AppState ──▶ Repository (interface) ──�
   assume Dart table/field identifiers are valid SQLite identifiers. Check the
   generated schema and cover custom migration SQL with a migration test
   (trap #13).
+- **Drift `clientDefault` is Dart-side only** — raw SQL inserts must supply
+  required values explicitly (trap #16). Define client-default closures so
+  generated libraries can resolve them; do not capture private generators or
+  hand-edit generated files (trap #17).
+- **Adding a non-null unique column requires a table rebuild**, not SQLite
+  `ADD COLUMN`; backfill distinct values in `alterTable(TableMigration(...))`
+  and test the previous-schema upgrade (trap #18).
 - Simpler single-package alternative for trivial apps:
   [`docs/data-layer.md`](docs/data-layer.md).
 
