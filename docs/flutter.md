@@ -89,6 +89,11 @@ Flutter / Dart project.
 - After adding native dependencies, do a real build
   (`flutter build apk` / `flutter build linux` / etc.) — do not assume
   `flutter run` picks up native changes without a full rebuild.
+- Run `flutter run` and `flutter build` commands for the same project
+  sequentially, especially across build modes. Concurrent debug/release
+  commands can overwrite shared ephemeral/build outputs; if the app fails
+  with `FlutterEngineCreateAOTData` / `Invalid ELF path`, stop the failed
+  run, let the other command exit, then start a fresh run (trap #15).
 - Profile with Flutter DevTools before optimizing — measure, don't guess.
 
 ## 5. Modern APIs & Date Safety

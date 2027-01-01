@@ -16,6 +16,7 @@ here in the same format so the next project never pays twice.
 
 - [Shell & Process](#shell--process)
   - [1. `pkill -f` matches its own command line and kills your own shell](#1-pkill--f-matches-its-own-command-line-and-kills-your-own-shell)
+  - [15. Concurrent Flutter build modes corrupt shared outputs](#15-concurrent-flutter-build-modes-corrupt-shared-outputs)
 - [Async & Data](#async--data)
   - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
   - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
@@ -48,6 +49,22 @@ here in the same format so the next project never pays twice.
 - **Fix:** use the bracket trick so the pattern doesn't match itself:
   `pkill -f '819[9]'` instead of `pkill -f 8199`, or match by exact process
   name / use a PID file.
+
+### 15. Concurrent Flutter build modes corrupt shared outputs
+- **Symptom:** `flutter run --debug` builds successfully but the Linux app
+  never reaches its VM service and reports `FlutterEngineCreateAOTData`
+  returned `kInvalidArguments` / `Invalid ELF path specified` while a
+  `flutter build linux --release` is running in the same project.
+- **Root cause:** different Flutter build modes invoked concurrently in one
+  project can race over shared `.dart_tool` and platform ephemeral outputs.
+  The debug executable can therefore try to load an output while the release
+  build is replacing it. The flutter startup lock does not serialize the
+  whole build.
+- **Fix:** run same-project Flutter build/run commands sequentially,
+  especially debug versus release. Stop the failed debug attempt, wait for
+  the release command's actual exit code, then start a fresh debug process
+  and copy its new VM service URI. A fresh sequential run is the check that
+  distinguishes this output race from a source-code failure.
 
 ## Async & Data
 

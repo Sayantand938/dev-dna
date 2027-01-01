@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.16 · **Date:** 2027-01-01
+> **Version:** 2.17 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.17 — Added trap #15 and a verification guardrail: same-project
+>   Flutter build/run commands must be sequential; concurrent debug/release
+>   commands can race shared outputs and cause `Invalid ELF path`.
 > - 2.16 — Added trap #14 and a focus guardrail: modal routes can leave
 >   desktop hotkeys outside their focus subtree; restore an owned FocusNode
 >   only when the current route's focus is detached.
@@ -209,6 +212,8 @@ standard pattern — do not build on top of it.
 - Type check (`dart analyze` / `flutter analyze`), lint, and tests must pass before declaring a task done.
 - For routing, entry-point, or dependency changes: produce a real build
   (`flutter build apk` / `flutter build linux`), not just a type check.
+- Run same-project Flutter build/run commands sequentially, especially
+  across build modes; concurrent commands can race shared outputs (trap #15).
 - "It looks right" is not verification. Run the gates.
 
 ### 1.6b Use library internals for optimization — don't reimplement
