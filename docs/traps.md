@@ -272,6 +272,21 @@ here in the same format so the next project never pays twice.
   URI, and connect with the connector's current `uri` argument. Use that
   guide's troubleshooting table for missing controls or screenshot failures.
 
+### 23. Marionette native lane: "UiAutomation not connected" from a stale UIAutomator2 server
+- **Symptom:** `native_connect` fails with `WebDriverException:
+  java.lang.IllegalStateException: UiAutomation not connected … (error:
+  session not created) [HTTP 500]`; retrying `native_connect` fails the same
+  way. Often preceded by "The native session is gone (connection lost)".
+- **Root cause:** a previous UIAutomator2 instrumentation process
+  (`io.appium.uiautomator2.server`) is still alive on the device and holds
+  the single UiAutomation connection, so no new session can be created.
+  Typical after a dropped session or when the device locked mid-session. A
+  locked/dreaming device can produce the same error on its own.
+- **Fix:** wake and unlock the device first (`adb shell input keyevent
+  KEYCODE_WAKEUP`), then `adb shell am force-stop io.appium.uiautomator2.server`
+  (and `io.appium.uiautomator2.server.test`), then call `native_connect`
+  again — it relaunches the server and the session is created.
+
 ## Flutter & UI
 
 ### 8. Column inside a bottom sheet overflows ("RenderFlex overflowed by N pixels on the bottom")

@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.24 · **Date:** 2027-01-01
+> **Version:** 2.25 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.25 — Added trap #23: a stale UIAutomator2 server process blocks
+>   Marionette native-lane sessions ("UiAutomation not connected") —
+>   force-stop the server and reconnect.
 > - 2.24 — Added `docs/mockup-workflow.md`: mockup-first design workflow
 >   (Vite+React+Tailwind mockup → design-tokens.json + agent-readable docs →
 >   Flutter generation). New apps with custom UI should design in a web
