@@ -31,6 +31,15 @@ Flutter / Dart project.
 - Pass only serializable primitive params (`String`, `int`, `bool`) via
   route parameters or query parameters. Store complex state in
   Provider/Riverpod.
+- **Restore desktop hotkey focus after modal routes.** Key events walk UP
+  from `primaryFocus`; root or route-scope focus never reaches descendant
+  `CallbackShortcuts`, and `Focus(autofocus: true)` does not guarantee
+  focus after modal disposal or an async reload. Let the hotkey wrapper
+  own a `FocusNode`; when its route is current and the node's subtree lacks
+  focus, request focus in a post-frame callback from
+  `didChangeDependencies` / `didUpdateWidget`. Recheck route and focus in
+  the callback so child buttons and text fields keep their focus
+  (traps.md #14).
 
 ## 2. Platform Channels & Native Code
 

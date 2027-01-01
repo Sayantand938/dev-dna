@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.15 · **Date:** 2027-01-01
+> **Version:** 2.16 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.16 — Added trap #14 and a focus guardrail: modal routes can leave
+>   desktop hotkeys outside their focus subtree; restore an owned FocusNode
+>   only when the current route's focus is detached.
 > - 2.15 — Added trap #13 and a drift guardrail: raw SQL must use generated
 >   storage names (usually snake_case), not Dart table/field identifiers.
 > - 2.14 — Clarified trap #6 and Marionette guidance: use `hot_restart()` after
@@ -242,6 +245,11 @@ retrievability — not a re-derived forgetting curve formula.
 - Route params must be **serializable primitives** (`String`, `int`). Complex
   state lives in Provider/Riverpod — never in route params.
 - Use typed route names as constants, never raw strings scattered across files.
+- **Desktop hotkeys need explicit post-modal focus restoration.** Root or
+  route-scope primary focus never reaches descendant `CallbackShortcuts`.
+  Own a `FocusNode` and restore it post-frame only when the current route's
+  focus is outside its subtree; never steal focus from child controls
+  (trap #14).
 
 ### 2.2 Platform channels & native code
 - Prefer pure-Dart packages over platform-channel packages when possible.

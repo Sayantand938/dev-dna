@@ -34,6 +34,7 @@ here in the same format so the next project never pays twice.
   - [9. Multi-write operations without a transaction corrupt state on crash](#9-multi-write-operations-without-a-transaction-corrupt-state-on-crash)
   - [10. Streams/futures created inside `build()` reset builders to loading on every rebuild](#10-streamsfutures-created-inside-build-reset-builders-to-loading-on-every-rebuild)
   - [11. Flutter desktop apps stretch content full-width on large monitors](#11-flutter-desktop-apps-stretch-content-full-width-on-large-monitors)
+  - [14. Modal routes can strand desktop hotkeys outside their focus subtree](#14-modal-routes-can-strand-desktop-hotkeys-outside-their-focus-subtree)
 
 ## Shell & Process
 
@@ -258,6 +259,31 @@ here in the same format so the next project never pays twice.
   (`ConstrainedBox(maxWidth: 480)`) inside ONE central adaptive-modal
   helper rather than per call site. Keep the width constants in the
   layout tokens file so they stay one-line tweaks.
+
+### 14. Modal routes can strand desktop hotkeys outside their focus subtree
+- **Symptom:** after an Add/Edit screen or dialog closes, the underlying
+  screen is visible and clickable but every `CallbackShortcuts` hotkey is
+  dead. `FocusManager.instance.primaryFocus` is the root scope or a
+  `_ModalScopeState` route scope rather than a leaf inside the screen.
+  The failure can be intermittent because it depends on async modal
+  disposal and post-save reload timing.
+- **Root cause:** key events walk from `primaryFocus` UP through its
+  ancestors. When primary focus is the root or route scope ABOVE a
+  `CallbackShortcuts`, the shortcuts below it never receive the event.
+  `Focus(autofocus: true)` requests focus when the node is first attached;
+  it does not guarantee focus after a modal route returns or an async
+  rebuild. Checking only for the root scope is insufficient — a route
+  `FocusScopeNode` also blocks descendant shortcuts.
+- **Fix:** let the hotkey wrapper own a `FocusNode`. When its `ModalRoute`
+  is current and that node's subtree does NOT have focus, schedule a
+  post-frame restoration from `didChangeDependencies` and
+  `didUpdateWidget`; recheck `mounted`, `route.isCurrent`, and
+  `!focusNode.hasFocus` before `requestFocus()`. This repairs detached
+  focus without stealing focus from buttons or text fields inside the
+  screen. Reproduce with a controlled post-save reload: pop the modal,
+  clear focus, complete the reload, then send the hotkey. Watch the test
+  fail before the fix and pass afterward, and exercise the real device
+  flow too.
 
 ---
 
