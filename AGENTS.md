@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.19 · **Date:** 2027-01-01
+> **Version:** 2.20 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.20 — Added trap #20 and a styling-rule clarification: Flutter 3.50
+>   deprecated `flutter/material.dart` in favor of the first-party
+>   `material_ui` package; it is the framework, not a banned UI kit.
 > - 2.19 — Added trap #19: a mic that captures only constant broadband hiss
 >   (software unmuted, hardware key toggles silence↔hiss, loud sounds never
 >   register) means the mic element is not in the circuit — diagnose with a
@@ -333,7 +336,9 @@ Full detail: [`docs/ui-styling.md`](docs/ui-styling.md). The binding rules:
 - **Dark mode via `ThemeData.brightness`** — never hardcode light/dark colors
   in widgets; read from `Theme.of(context)`.
 - **Build custom components** — do not adopt pre-styled UI kits; the project
-  owns its component library and design language.
+  owns its component library and design language. Exception: `material_ui`
+  (the first-party Material library, required since Flutter 3.50 deprecated
+  `flutter/material.dart` — trap #20) is the framework, not a UI kit.
 - **Read the design language doc and tokens before creating UI** — every
   project keeps a design doc covering theme, shape language, and token usage.
 

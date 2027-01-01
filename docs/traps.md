@@ -370,6 +370,23 @@ here in the same format so the next project never pays twice.
   need zero changes for a USB or Bluetooth (HFP profile) mic — any
   PipeWire default source works.
 
+### 20. Flutter 3.50 deprecates `package:flutter/material.dart` — Material moved to the first-party `material_ui` package
+- **Symptom:** `flutter analyze` on a new app flags every
+  `package:flutter/material.dart` import as `deprecated_member_use`
+  ("Use package:material_ui/material_ui.dart instead … deprecated after
+  v3.47.0-0.0.pre"), and `flutter create` templates now depend on
+  `material_ui`. Code written from pre-3.50 knowledge produces a workspace
+  full of deprecation infos.
+- **Root cause:** Flutter split the Material library out of the framework
+  into the first-party `material_ui` package. It is NOT a third-party UI
+  kit — the "no pre-styled UI kits" rule targets third-party kits
+  (GetWidget etc.) and must not be read as banning `material_ui`.
+- **Fix:** import `package:material_ui/material_ui.dart` everywhere and
+  keep `material_ui` in pubspec (flutter create adds it). Widget,
+  ThemeData and ColorScheme APIs are unchanged. Treat
+  `flutter/material.dart` imports in older code/docs as legacy to migrate,
+  and never "fix" the deprecation by removing `material_ui` from pubspec.
+
 ---
 
 *Add new traps here the moment they're fixed — symptom, root cause, fix.
