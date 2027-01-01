@@ -35,12 +35,19 @@ here in the same format so the next project never pays twice.
   - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
 - [Device Automation](#device-automation)
   - [12. Marionette connect fails until the app initializes its binding](#12-marionette-connect-fails-until-the-app-initializes-its-binding)
+  - [23. Marionette native lane: "UiAutomation not connected" from a stale UIAutomator2 server](#23-marionette-native-lane-uiautomation-not-connected-from-a-stale-uiautomator2-server)
 - [Flutter & UI](#flutter--ui)
   - [8. Column inside a bottom sheet overflows ("RenderFlex overflowed by N pixels on the bottom")](#8-column-inside-a-bottom-sheet-overflows-renderflex-overflowed-by-n-pixels-on-the-bottom)
   - [9. Multi-write operations without a transaction corrupt state on crash](#9-multi-write-operations-without-a-transaction-corrupt-state-on-crash)
   - [10. Streams/futures created inside `build()` reset builders to loading on every rebuild](#10-streamsfutures-created-inside-build-reset-builders-to-loading-on-every-rebuild)
   - [11. Flutter desktop apps stretch content full-width on large monitors](#11-flutter-desktop-apps-stretch-content-full-width-on-large-monitors)
   - [14. Modal routes can strand desktop hotkeys outside their focus subtree](#14-modal-routes-can-strand-desktop-hotkeys-outside-their-focus-subtree)
+  - [19. Mic captures only constant broadband hiss — software unmuted, but no voice ever registers](#19-mic-captures-only-constant-broadband-hiss--software-unmuted-but-no-voice-ever-registers)
+  - [20. Flutter 3.50 deprecates `package:flutter/material.dart` — Material moved to the first-party `material_ui` package](#20-flutter-350-deprecates-packagefluttermaterialdart--material-moved-to-the-first-party-material_ui-package)
+  - [21. Automated paste/keystroke tests type into the wrong window when focus is assumed](#21-automated-pastekeystroke-tests-type-into-the-wrong-window-when-focus-is-assumed)
+  - [22. Hyprland 0.57 `hyprctl dispatch exec` breaks on commands with spaces (Lua parsing)](#22-hyprland-057-hyprctl-dispatch-exec-breaks-on-commands-with-spaces-lua-parsing)
+  - [24. CSS gradient angle ported as corner alignments renders wrong on non-square boxes](#24-css-gradient-angle-ported-as-corner-alignments-renders-wrong-on-non-square-boxes)
+  - [25. Mockup→Flutter token port drifts silently from the source tokens file](#25-mockupflutter-token-port-drifts-silently-from-the-source-tokens-file)
 
 ## Shell & Process
 
@@ -467,6 +474,42 @@ here in the same format so the next project never pays twice.
   which work fine; pipe test inputs/outputs through files for logging. If
   dispatch is unavoidable, check the 0.57 release notes for the new
   quoting syntax.
+
+### 24. CSS gradient angle ported as corner alignments renders wrong on non-square boxes
+- **Symptom:** a mockup `linear-gradient(165deg, …)` sheen ported to Flutter
+  as `begin: Alignment.topLeft, end: Alignment.bottomRight` looks visibly
+  different on a wide card — the mockup sheen is near-vertical, the Flutter
+  one sweeps mostly horizontally.
+- **Root cause:** CSS gradient angles are absolute (the gradient-line
+  direction is fixed in pixels regardless of box shape); Flutter
+  Alignment-based gradients are aspect-dependent — corner-to-corner
+  direction changes with the box's width:height ratio. Corner alignments
+  only reproduce CSS angles on square boxes at 45° multiples.
+- **Fix:** derive begin/end from the angle. For CSS angle A the unit
+  direction is `d = (sin A, −cos A)` in (x-right, y-down) coordinates; use
+  `begin: Alignment(−d.x, −d.y)`, `end: Alignment(d.x, d.y)`. Sanity checks:
+  A=180° → topCenter→bottomCenter, A=90° → centerLeft→centerRight.
+  Example 165°: `begin: Alignment(-0.259, -0.966)`,
+  `end: Alignment(0.259, 0.966)`. Residual aspect skew remains on very
+  non-square boxes — verify visually against the mockup screenshot.
+
+### 25. Mockup→Flutter token port drifts silently from the source tokens file
+- **Symptom:** the generated app diverges from the approved mockup in
+  ways nobody noticed: a divider token ported 8× brighter (white40 vs the
+  token's rgb(255 255 255 / 0.05)), a pill missing its uppercase/tracking
+  styling, kind-chip icons swapped vs the mockup component.
+- **Root cause:** porting happens widget-by-widget with no final diff of
+  every token value against the source tokens file. Some divergences are
+  deliberate accessibility brightenings (e.g. muted #949494 instead of the
+  token's #8a8a8a, which fails WCAG AA 4.5:1 on panel surfaces and is
+  pinned by a contrast test) and others are plain bugs — indistinguishable
+  without checking each one.
+- **Fix:** after any mockup→Flutter port (or design change), diff every
+  token — colors, gradients, radii, type scale, spacings, icon choices —
+  against the source tokens file and the mockup screenshots. Record each
+  DELIBERATE deviation with its WCAG reason and a pinning test in the
+  project docs, so future audits don't "fix" it back; fix everything else
+  to the token value.
 
 ---
 

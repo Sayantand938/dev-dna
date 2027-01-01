@@ -203,6 +203,11 @@ When generating the Flutter app:
 - Compare side-by-side with mockup screenshots
 - Check: colors match tokens, spacing matches, border radii match,
   typography matches, interaction patterns match
+- **Diff every ported token value against the source tokens file** — not
+  just a visual once-over. CSS gradient angles need angle-derived
+  alignments (traps.md #24), and silent value drift is the norm without a
+  diff (traps.md #25). Record each deliberate deviation (e.g. WCAG-driven
+  brightenings) with its reason and a pinning test in the project docs.
 
 ## 7. Rules
 
