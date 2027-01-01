@@ -35,6 +35,7 @@ here in the same format so the next project never pays twice.
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
   - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
+  - [28. Hot reload fails with "Member not found" on a just-added member, though the source is valid](#28-hot-reload-fails-with-member-not-found-on-a-just-added-member-though-the-source-is-valid)
 - [Device Automation](#device-automation)
   - [12. Marionette connect fails until the app initializes its binding](#12-marionette-connect-fails-until-the-app-initializes-its-binding)
   - [23. Marionette native lane: "UiAutomation not connected" from a stale UIAutomator2 server](#23-marionette-native-lane-uiautomation-not-connected-from-a-stale-uiautomator2-server)
@@ -300,6 +301,23 @@ here in the same format so the next project never pays twice.
   fully unmount/remount the widget (navigate away and back, or restart) to
   flush preserved state before concluding the new code is broken. Verify fixes
   on fresh state, not on a reload-surviving screen.
+
+### 28. Hot reload fails with "Member not found" on a just-added member, though the source is valid
+- **Symptom:** after adding a static const/method to a theme/tokens file
+  and using it in a widget, hot reload (and even hot restart) fails with
+  `Error: Member not found: 'newMember'` pointing at the *using* file,
+  while `dart analyze` on the same files reports `No issues found`.
+  Retrying the reload does not help.
+- **Root cause:** the flutter tool's incremental frontend server missed
+  one of several rapid successive file edits, so it recompiled the
+  importing file against a stale cached kernel of the exporting file
+  (which lacks the new member). The cached kernel survives reloads and
+  restarts of the attached session.
+- **Fix:** confirm the source is actually valid first with
+  `dart analyze <files>` (fast, no flutter-tool lock). If it is clean,
+  stop the session and start a fresh `flutter run` — a cold start
+  compiles from current source and clears the stale kernel. Do not keep
+  retrying hot reload, and do not "fix" the valid source.
 
 ## Device Automation
 
