@@ -21,7 +21,7 @@
 | [`AGENTS.md`](AGENTS.md) | Binding guardrails — condensed rules, version + changelog |
 | [`README.md`](README.md) | How to use this repo inside a project |
 | [`INDEX.md`](INDEX.md) | This file — repo map + reading order |
-| [`docs/`](docs/INDEX.md) | Detailed rules by topic (7 docs + index) |
+| [`docs/`](docs/INDEX.md) | Detailed rules by topic (8 docs + index) |
 | [`templates/`](templates/INDEX.md) | Copy-paste starters for new projects (3 templates + index) |
 
 ## Docs at a glance
@@ -34,6 +34,7 @@
 | [ux-patterns.md](docs/ux-patterns.md) | Designing flows — forms, pickers, cross-screen results, FAB patterns |
 | [data-layer.md](docs/data-layer.md) | The app is simpler than the monorepo — single-package data layer |
 | [device-automation.md](docs/device-automation.md) | Driving a running app on a real device from an agent session (see/tap/screenshot) |
+| [mockup-workflow.md](docs/mockup-workflow.md) | Designing a new app or custom UI — web mockup first, freeze tokens, then generate Flutter |
 | [traps.md](docs/traps.md) | Debugging anything silent or bizarre — 11 documented traps |
 
 ## Templates at a glance

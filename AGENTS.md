@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.23 · **Date:** 2027-01-01
+> **Version:** 2.24 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.24 — Added `docs/mockup-workflow.md`: mockup-first design workflow
+>   (Vite+React+Tailwind mockup → design-tokens.json + agent-readable docs →
+>   Flutter generation). New apps with custom UI should design in a web
+>   mockup first, freeze tokens, then generate Flutter from the spec.
 > - 2.22 — Added trap #22 and an APK verification rule: Android
 >   `--target-platform` does not necessarily remove third-party AAR JNI
 >   libraries for other ABIs; strict releases need packaging exclusions and
@@ -170,6 +174,7 @@
 | Your task | Open this |
 |---|---|
 | Scaffolding a new Flutter app | [templates/project-scaffold.md](templates/project-scaffold.md), then [docs/app-architecture.md](docs/app-architecture.md) |
+| Designing a new app or custom UI | [docs/mockup-workflow.md](docs/mockup-workflow.md) — build a web mockup first, freeze design tokens, then generate Flutter |
 | Any Flutter coding task | [docs/flutter.md](docs/flutter.md) |
 | Styling, theming, design tokens | [docs/ui-styling.md](docs/ui-styling.md) |
 | Designing screens & flows | [docs/ux-patterns.md](docs/ux-patterns.md) |
