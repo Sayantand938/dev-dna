@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.28 · **Date:** 2027-01-01
+> **Version:** 2.29 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,14 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.29 — Added trap #28: hot reload "Member not found" on a just-added
+>   member despite valid source — stale incremental kernel; verify with
+>   `dart analyze`, then a fresh `flutter run`.
+> - 2.28 — Added trap #27: drift `insertOnConflictUpdate` targets only the
+>   primary key; upsert on a natural unique key needs select-then-write in
+>   a transaction.
+> - 2.27 — Added trap #26: package:xml qualified-name matching silently
+>   drops prefixed elements.
 > - 2.26 — Added traps #24-25 and a mockup-workflow verification rule:
 >   CSS gradient angles need angle-derived Flutter alignments, and every
 >   ported token must be diffed against the source tokens file with
