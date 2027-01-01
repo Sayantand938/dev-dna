@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.26 · **Date:** 2027-01-01
+> **Version:** 2.27 · **Date:** 2027-01-01
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project

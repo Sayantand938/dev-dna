@@ -22,6 +22,7 @@ here in the same format so the next project never pays twice.
   - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
   - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
   - [7. Async gap leaves a submitting/loading flag stuck true](#7-async-gap-leaves-a-submittingloading-flag-stuck-true)
+  - [26. package:xml name queries match qualified names — prefixed elements silently parse as empty](#26-packagexml-name-queries-match-qualified-names--prefixed-elements-silently-parse-as-empty)
 - [Data & Dates](#data--dates)
   - [4. Dates shift by one day in non-UTC timezones](#4-dates-shift-by-one-day-in-non-utc-timezones)
   - [13. Drift raw SQL uses Dart identifiers instead of generated SQL names](#13-drift-raw-sql-uses-dart-identifiers-instead-of-generated-sql-names)
@@ -141,6 +142,23 @@ here in the same format so the next project never pays twice.
   mixin that owns the flag and wraps actions in try/catch/finally
   (`runGuarded(action, errorLabel)`), so no screen can reintroduce
   the trap.
+
+### 26. package:xml name queries match qualified names — prefixed elements silently parse as empty
+- **Symptom:** parsing namespaced XML (e.g. YouTube's Atom RSS) with
+  package:xml: default-namespace fields (`<title>`, `<published>`) parse
+  fine, but prefixed fields (`<yt:videoId>`, `<yt:channelId>`,
+  `<media:thumbnail>`) come back empty/null. No error, no exception —
+  just silently missing data.
+- **Root cause:** `findElements('name')` / `findAllElements('name')`
+  match the **qualified** name (`prefix:local`). A default-namespace
+  element's qualified name is just `title`, so it matches; a prefixed
+  element's qualified name is `yt:videoId`, which never equals the
+  plain query `videoId`.
+- **Fix:** match by local name explicitly:
+  `node.descendants.whereType<XmlElement>().where((e) => e.name.local == 'videoId')`
+  (or query the full qualified name including the prefix). After
+  parsing, assert every load-bearing field is non-empty — a spike that
+  prints the parsed records catches this class of bug immediately.
 
 ## Data & Dates
 
