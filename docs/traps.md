@@ -496,10 +496,17 @@ here in the same format so the next project never pays twice.
   kit — the "no pre-styled UI kits" rule targets third-party kits
   (GetWidget etc.) and must not be read as banning `material_ui`.
 - **Fix:** import `package:material_ui/material_ui.dart` everywhere and
-  keep `material_ui` in pubspec (flutter create adds it). Widget,
-  ThemeData and ColorScheme APIs are unchanged. Treat
+  keep `material_ui` in pubspec (flutter create adds it). Treat
   `flutter/material.dart` imports in older code/docs as legacy to migrate,
   and never "fix" the deprecation by removing `material_ui` from pubspec.
+  API deltas found while porting an app (v2.30) — the APIs are NOT all
+  unchanged: `ThemeData.dark()` and `copyWith` no longer accept
+  `fontFamily` (set it on the main
+  `ThemeData(brightness: …, fontFamily: …)` constructor); `Semantics` has
+  no `switch:` param — use `toggled:` (what material_ui's own Switch
+  uses); material_ui adds NEW widget names that clash with app widgets
+  (its `SearchBar` vs an app search field) — prefix app widgets
+  (`AppSearchBar`, `AppTextField`, `AppButton`, …).
 
 ### 21. Automated paste/keystroke tests type into the wrong window when focus is assumed
 - **Symptom:** an inject test (wl-copy + wtype Ctrl+V, or any simulated
@@ -565,6 +572,39 @@ here in the same format so the next project never pays twice.
   DELIBERATE deviation with its WCAG reason and a pinning test in the
   project docs, so future audits don't "fix" it back; fix everything else
   to the token value.
+
+### 29. Browser automation against a Flutter web build sees a blank page, dead clicks, or unreachable text fields
+- **Symptom:** agent-browser (or any CDP driver) snapshots a Flutter web
+  build as nearly empty (only an "Enable accessibility" button); after
+  enabling, ref-based clicks intermittently do nothing or hit the wrong
+  element, and typing never reaches text fields.
+- **Root cause:** Flutter web renders to canvas and builds its DOM
+  semantics tree only after the injected `flt-semantics-placeholder` is
+  activated. Once enabled, the a11y tree accumulates STALE nodes across
+  re-renders (duplicate textboxes/buttons at old positions), so ref-based
+  clicks can land on detached nodes. Text input goes through a hidden
+  `input.flt-text-editing` DOM host, not the semantics node.
+- **Fix:** activate the placeholder once (JS `.click()` on
+  `flt-semantics-placeholder`) to enable the tree. After any re-render,
+  prefer coordinate clicks (`mouse move` + `down`/`up`) over ref clicks.
+  For text entry, set `input.flt-text-editing`.value and dispatch a
+  bubbling `input` event (or click the field first so Flutter focuses its
+  host input). Verify state via snapshot immediately before each
+  screenshot; never trust full-page captures.
+
+### 30. Widget tests: enterText-then-tap in one frame taps the stale render; pending timers fail teardown
+- **Symptom:** `tester.enterText(field, …)` immediately followed by
+  `tester.tap(button)` does nothing (the button acts disabled); tests that
+  trigger toasts or copy-feedback fail at teardown with
+  "A Timer is still pending".
+- **Root cause:** `enterText` fires `onChanged` → `setState`, but no frame
+  is pumped before the tap, so the hit test runs against the PRE-setState
+  render (button still disabled). Toast/copy timers (e.g. 1800ms
+  auto-dismiss) outlive the test body, and flutter_test fails any test
+  with a timer pending at teardown.
+- **Fix:** `pumpAndSettle()` (or `pump()`) between `enterText` and `tap`.
+  After actions that start timers, `await tester.pump(Duration(milliseconds: 2000))`
+  to flush them before the test ends.
 
 ---
 
