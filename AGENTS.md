@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.36 · **Date:** 2027-01-02
+> **Version:** 2.37 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,12 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.37 — Added trap #42 (yellow double underline under Text = missing
+>   Material ancestor inheriting MaterialApp's `_errorTextStyle`
+>   fallback; per-field TextStyle inheritance keeps decoration /
+>   fontFamily / weight even when color/size are overridden — wrap the
+>   subtree in `Material(type: transparency)`; verify with a raw
+>   compositor capture, not a screenshot tool).
 > - 2.36 — Added traps #39-41 (parsers & pipelines: greedy/deterministic
 >   generation reproduces failures identically — patch saved intermediates and
 >   re-run only the deterministic export stage, never blind re-runs; sanitize
