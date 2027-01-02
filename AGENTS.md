@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.47 · **Date:** 2027-01-02
+> **Version:** 2.48 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,7 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.48 — Added traps #60–#62 (Web/Ladle: Tailwind v4 emits zero utility classes silently when Vite's root sits inside node_modules — declare `@source` explicitly and verify the served CSS for a real utility, not the banner; Ladle's `viteConfig` must be a path string, an inline object crashes the CLI; `export const meta` in a story file becomes a broken story — meta is a `Story.meta = {}` assignment and only `width` is consumed in v5).
 > - 2.47 — Added trap #59 (Shell & Process: renaming/deleting the session cwd breaks every shell tool with Errno 2 pre-exec — never mv the session cwd; leave a symlink at the old path) and rules 1.8–1.9 (enumerate the tree before concluding a feature is absent — summary tables lag the tree; primary sources first for niche tech — hosted web search returns adjacent-popular results).
 > - 2.46 — Amended trap #58 with a second verified mechanism: ink features (incl. `Ink` decoration shadows) are clipped to the Material's bounds (`_RenderInkFeatures.paint` clipRect), so an in-Ink shadow with an opaque fill disappears entirely — the shadow must live on a plain Container outside the Material.
 > - 2.45 — Added trap #58 (Flutter & UI: hard offset shadow behind a translucent card shows through the whole card — paint the shadow on a container behind an opaque backing; verify with an on-device screenshot, widget tests can't see compositing).

@@ -45,6 +45,9 @@ here in the same format so the next project never pays twice.
   - [55. Decent Sampler applies `raw_state` on a background thread — rendering too early returns silence](#55-decent-sampler-applies-raw_state-on-a-background-thread--rendering-too-early-returns-silence)
   - [56. abcjs runs headless in Node — `parseOnly` + `getMidiFile(tuneObject)` needs no DOM](#56-abcjs-runs-headless-in-node--parseonly--getmidifiletuneobject-needs-no-dom)
   - [57. Packaging a Python CLI with an embedded JS engine and native audio libs into a PyInstaller onefile](#57-packaging-a-python-cli-with-an-embedded-js-engine-and-native-audio-libs-into-a-pyinstaller-onefile)
+  - [60. Ladle + Tailwind v4 generates zero utility classes silently — Vite root sits inside node_modules](#60-ladle--tailwind-v4-generates-zero-utility-classes-silently--vite-root-sits-inside-node_modules)
+  - [61. Ladle's `viteConfig` option must be a path string — an inline object crashes the CLI](#61-ladles-viteconfig-option-must-be-a-path-string--an-inline-object-crashes-the-cli)
+  - [62. Ladle v5 story files: `export const meta` becomes a broken story — meta is an assignment](#62-ladle-v5-story-files-export-const-meta-becomes-a-broken-story--meta-is-an-assignment)
 - [52. Self-referential verification: round-trip checkers and stubs pass while the real target rejects the output](#52-self-referential-verification-round-trip-checkers-and-stubs-pass-while-the-real-target-rejects-the-output)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
   - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
@@ -401,6 +404,27 @@ here in the same format so the next project never pays twice.
 - **Symptom:** a converter plus its checker reports all-green (ABC→Strudel conversion: "lead 353 of 353 OK, inst 317 of 317 OK"), yet the generated code fails in the real target: `chord(...).anchor(...).voicing is not a function` against the real `@strudel/core`, and every chord symbol and sharp note name in the output was never actually parsed by a real implementation.
 - **Root cause:** two circularity holes. (1) The checker compares the artifact against expectations produced by the SAME converter that generated it — it proves faithful encoding of the converter's *interpretation*, not that the interpretation matches the source. (2) The checker stubs load-bearing library functions (a fake `chord()` that accepted any method chain), so API drift and unsupported symbols are invisible. Green means "consistent with our own assumptions", not "correct".
 - **Fix:** two independent verification legs. (a) Hand-check a side-by-side alignment report — every source bar next to its generated cell, plus chord maps and section weights — so human eyes verify the interpretation, not just the encoding; fix discrepancies at the source/converter, not by hand-editing generated files (regeneration overwrites them). (b) Exercise the REAL implementation for every load-bearing integration: install the package that actually provides the API (`.voicing()` is registered by `@strudel/tonal`, NOT `@strudel/core` — importing core alone reproduces the failure) and call it with the real inputs (here: all five chord symbols voiced correctly, `G6` and `Em7` included). (Found while converting an ABC tune to Strudel; the stub checker passed 670/670 notes while the real chord chain threw.)
+
+### 60. Ladle + Tailwind v4 generates ZERO utility classes — silently (Vite root sits inside node_modules)
+- **Symptom:** a Ladle (`@ladle/react`) + Tailwind v4 project builds and serves without any error, but every story renders completely unstyled. The served CSS contains only the Tailwind preflight and theme variables (~9 KB). `ladle build` also "succeeds" with the same empty CSS, so grepping the output for the `tailwindcss v4` banner comment falsely suggests styles are working.
+- **Root cause:** Ladle points Vite's root at its own package directory (`node_modules/@ladle/react/lib/app`). Tailwind v4's automatic source detection scans from the Vite root and ignores `node_modules` — so it scans nothing and emits zero utilities, with no warning in dev or build.
+- **Fix:** declare sources explicitly in the CSS entry (paths relative to the CSS file), then restart the dev server:
+  ```css
+  @import "tailwindcss";
+  @source "../src";
+  @source "../.ladle";
+  ```
+  Verify by grepping the SERVED css module (dev: `http://localhost:61000/@fs/<abs-path>/src/index.css`) or the build CSS for a real utility (`.bg-blue-600`), never for the banner comment. (Found while setting up a Ladle 5.1 + Tailwind 4.3 component mockup; the silent build pass cost a full "why is everything unstyled" debugging round.)
+
+### 61. Ladle's `viteConfig` option must be a PATH string — an inline config object crashes the CLI
+- **Symptom:** `ladle build` / `ladle serve` crash immediately with `TypeError [ERR_INVALID_ARG_TYPE]: The "paths[0]" argument must be of type string. Received an instance of Object`, thrown from Vite's `loadConfigFromFile` via `@ladle/react/lib/cli/get-user-vite-config.js`.
+- **Root cause:** `.ladle/config.mjs`'s `viteConfig` value is passed straight to Vite's `loadConfigFromFile(configEnv, configFile)` as the config-file PATH. Passing an inline object (e.g. `{ plugins: [tailwindcss()] }`) makes `path.resolve` receive an object.
+- **Fix:** put the Vite config in a real file (`vite.config.ts` holding the plugins) and point at it: `export default { viteConfig: "./vite.config.ts" }`. Ladle merges that file into its own config and dedupes the React plugin by name (`vite:react-babel`), so only add what Ladle doesn't already provide. (Found while wiring Tailwind into Ladle 5.1.1.)
+
+### 62. Ladle v5 story files: `export const meta` becomes a broken story — meta is an assignment, not an export
+- **Symptom:** adding `export const meta = { containerPadding: 0, containerWidth: "100%" }` to a `.stories.tsx` creates a new sidebar entry ("meta") that fails to render, and the padding/width keys have no effect.
+- **Root cause:** Ladle treats EVERY named export of a story file as a story. Story metadata is attached differently: per-story via an assignment after the export (`MyStory.meta = { width: 500 }` — must be a serializable object expression, parsed from the AST) or file-wide via the default export (`export default { title, meta }`). In v5 the only meta key actually consumed is `width` (width addon, read in `lib/app/src/story.tsx`); `containerPadding`/`containerWidth` from older docs don't exist in the codebase.
+- **Fix:** never export a `meta` const from a story file; use `Story.meta = { ... }` assignments or the default export, and grep the installed version's `lib/app/src/` for which meta keys are really read before relying on documented ones. (Found while trying to remove story container padding in Ladle 5.1.1.)
 
 ## Hot Reload (Flutter)
 
