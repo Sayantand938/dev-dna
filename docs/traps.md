@@ -59,6 +59,8 @@ here in the same format so the next project never pays twice.
   - [34. Riverpod: reading `state` inside `Notifier.build()` throws "uninitialized provider"](#34-riverpod-reading-state-inside-notifierbuild-throws-uninitialized-provider)
   - [35. Flutter Linux app SIGSEGVs when a native library throws — Flutter's bundled unwinder wins symbol interposition](#35-flutter-linux-app-sigsegvs-when-a-native-library-throws-flutters-bundled-unwinder-wins-symbol-interposition)
   - [36. material_ui does not export `ImageFilter` — unprefixed `dart:ui` import collides with material_ui types](#36-material_ui-does-not-export-imagefilter--unprefixed-dartui-import-collides-with-material_ui-types)
+  - [37. mDNS self-filtering by source address silently breaks same-machine discovery](#37-mdns-self-filtering-by-source-address-silently-breaks-same-machine-discovery)
+  - [38. mDNS A records advertising every interface address (docker bridges) make peers dial unreachable IPs](#38-mdns-a-records-advertising-every-interface-address-docker-bridges-make-peers-dial-unreachable-ips)
 
 ## Shell & Process
 
@@ -712,6 +714,16 @@ here in the same format so the next project never pays twice.
 - **Symptom:** in a material_ui app, `BackdropFilter(filter: ImageFilter.blur(...))` fails to analyze — `ImageFilter` is undefined. The obvious fix, `import 'dart:ui';`, then produces a wall of ambiguous-export errors (`TextStyle`, `Size`, `Offset`, `Radius`, ... are exported by both dart:ui and material_ui).
 - **Root cause:** material_ui re-exports `package:flutter/widgets.dart` plus its own reimplementation of the material library, but NOT all of `dart:ui` — `ImageFilter` (and friends like `Gradient` transforms) stay behind. dart:ui itself defines `TextStyle`/`Size`/`Offset` etc., which collide with material_ui's own versions when imported unprefixed.
 - **Fix:** import prefixed — `import 'dart:ui' as ui;` — and write `ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4)`. The prefix sidesteps every ambiguity. (Found porting a mockup dialog backdrop blur to Flutter 3.50.3 + material_ui; FLUTTER_GUIDE-style mapping docs should note it.)
+
+### 37. mDNS self-filtering by source address silently breaks same-machine discovery
+- **Symptom:** two instances of an mDNS-discoverable app on the SAME machine never see each other (device list stays empty), while discovery between two different machines works. Streams fire but always emit empty lists. Unit tests pass — they cannot do multicast.
+- **Root cause:** the receive handler drops datagrams whose source address belongs to the local machine ("ignore our own traffic"). But multicast loopback and same-machine peers share the machine's address, so the filter discards 100% of same-machine traffic. Self-identification must use the service instance name (from the SRV/TXT records), not the packet's source IP.
+- **Fix:** never pre-filter received datagrams by source address. Apply all records to the device table and exclude self at snapshot time by instance name. Verify with a live two-instance probe (two DiscoveryServices in one process, or two app instances) — the only way to catch this class of bug. (Found in the Thunder project's two-instance smoke test.)
+
+### 38. mDNS A records advertising every interface address (docker bridges) make peers dial unreachable IPs
+- **Symptom:** discovery works but the discovered device's address is a 172.x docker-bridge IP (or another virtual interface) instead of the LAN address; transfers to real peers fail to connect. On a machine with docker installed, the virtual address often wins because the receiver keeps the last A record per host.
+- **Root cause:** the advertiser builds A records from `NetworkInterface.list()` output unfiltered — loopback, docker0/br-*, veth, tunnels all included. Receivers typically store one address per hostname (last write wins), so a virtual address can replace the LAN one.
+- **Fix:** advertise only LAN-reachable addresses: exclude loopback and well-known virtual interface names (lo, docker*, br-*, virbr*, veth*, cni*, flannel*, cali*, tun*, tap*, tailscale*, zt*), with a fallback to non-loopback addresses if everything looked virtual. Keep joining the multicast group on ALL interfaces (receiving is fine everywhere); filter only what you ADVERTISE. (Found in the Thunder project: probe discovered peers at 172.18.0.1 instead of 192.168.0.142.)
 
 ---
 

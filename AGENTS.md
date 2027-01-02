@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.34 · **Date:** 2027-01-02
+> **Version:** 2.35 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.35 — Added traps #37-38 (mDNS: self-filter by instance name, not
+>   source address — address filtering silently breaks same-machine
+>   discovery; advertise only LAN-reachable A-record addresses, never
+>   docker bridges/virtual interfaces).
 > - 2.34 — Added trap #36 (material_ui does not export `ImageFilter`;
 >   unprefixed `dart:ui` import collides with material_ui types — import
 >   `dart:ui as ui` prefixed).
