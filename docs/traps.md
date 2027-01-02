@@ -62,6 +62,8 @@ here in the same format so the next project never pays twice.
   - [37. mDNS self-filtering by source address silently breaks same-machine discovery](#37-mdns-self-filtering-by-source-address-silently-breaks-same-machine-discovery)
   - [38. mDNS A records advertising every interface address (docker bridges) make peers dial unreachable IPs](#38-mdns-a-records-advertising-every-interface-address-docker-bridges-make-peers-dial-unreachable-ips)
   - [42. Yellow double underlines under Text — missing Material ancestor inherits MaterialApp's fallback style](#42-yellow-double-underlines-under-text--missing-material-ancestor-inherits-materialapps-fallback-style)
+  - [46. Hardcoded chart-axis `reservedSize` leaves dead space — measure the widest label instead](#46-hardcoded-chart-axis-reservedsize-leaves-dead-space--measure-the-widest-label-instead)
+  - [47. Cards in a `Wrap` keep natural heights — one wrapping caption leaves ragged row bottoms](#47-cards-in-a-wrap-keep-natural-heights--one-wrapping-caption-leaves-ragged-row-bottoms)
 - [Parsers & Pipelines](#parsers--pipelines)
   - [39. Greedy (deterministic) generation reproduces failures identically — patch saved intermediates instead of re-running](#39-greedy-deterministic-generation-reproduces-failures-identically--patch-saved-intermediates-instead-of-re-running)
   - [40. Identifiers emitted from external data can be invalid in the target language — sanitize at emission](#40-identifiers-emitted-from-external-data-can-be-invalid-in-the-target-language--sanitize-at-emission)
@@ -733,6 +735,16 @@ here in the same format so the next project never pays twice.
 - **Symptom:** discovery works but the discovered device's address is a 172.x docker-bridge IP (or another virtual interface) instead of the LAN address; transfers to real peers fail to connect. On a machine with docker installed, the virtual address often wins because the receiver keeps the last A record per host.
 - **Root cause:** the advertiser builds A records from `NetworkInterface.list()` output unfiltered — loopback, docker0/br-*, veth, tunnels all included. Receivers typically store one address per hostname (last write wins), so a virtual address can replace the LAN one.
 - **Fix:** advertise only LAN-reachable addresses: exclude loopback and well-known virtual interface names (lo, docker*, br-*, virbr*, veth*, cni*, flannel*, cali*, tun*, tap*, tailscale*, zt*), with a fallback to non-loopback addresses if everything looked virtual. Keep joining the multicast group on ALL interfaces (receiving is fine everywhere); filter only what you ADVERTISE. (Found in the Thunder project: probe discovered peers at 172.18.0.1 instead of 192.168.0.142.)
+
+### 46. Hardcoded chart-axis `reservedSize` leaves dead space — measure the widest label instead
+- **Symptom:** a chart reserves a fixed left-title width (e.g. fl_chart `reservedSize: 56`); with short labels ('6', '0%') the plot is pushed right, leaving a visible empty strip inside the card — worst on narrow windows, where the strip eats a large fraction of the width. With long labels or large text scales the same fixed size clips the labels instead.
+- **Root cause:** the reserved size was guessed once for a "typical" label instead of being derived from the labels actually rendered; axis title space adapts to neither content nor `MediaQuery.textScalerOf`.
+- **Fix:** measure the widest label the axis can render (usually the max value, e.g. '100' or '100%') with `TextPainter` using the same text style as the titles and `textScaler: MediaQuery.textScalerOf(context)`, then set `reservedSize` to `painter.width + title space + small buffer`. (Found in the Recall project's analytics charts; verified with before/after screenshots.)
+
+### 47. Cards in a `Wrap` keep natural heights — one wrapping caption leaves ragged row bottoms
+- **Symptom:** a responsive grid of summary cards built with `Wrap` + fixed-width `SizedBox` children looks misaligned: when one card's caption wraps to two lines (narrow widths, large text scales), that card grows taller and the row's bottom edges no longer line up.
+- **Root cause:** `Wrap` (like an unstretched `Row`) gives every child its natural height and top-aligns the run; nothing equalizes heights across a row.
+- **Fix:** chunk the children into rows of N yourself, then per row use `IntrinsicHeight` + `Row(crossAxisAlignment: CrossAxisAlignment.stretch)` + `Expanded` children so all cards in the row share the tallest height. Verify with a widget test asserting equal `bottom` rects at a width/text-scale where a caption actually wraps. (Found in the Recall project's analytics summary grid.)
 
 ## Parsers & Pipelines
 

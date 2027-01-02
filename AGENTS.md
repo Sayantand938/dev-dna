@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.39 · **Date:** 2027-01-02
+> **Version:** 2.40 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,12 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.40 — Added traps #46-47 (Flutter & UI: hardcoded chart-axis
+>   `reservedSize` leaves dead space or clips labels — measure the widest
+>   label with `TextPainter` including the text scaler; cards in a `Wrap`
+>   keep natural heights, so one wrapping caption leaves ragged row bottoms —
+>   chunk rows and equalize with `IntrinsicHeight` + `Row(stretch)` +
+>   `Expanded`).
 > - 2.39 — Added trap #45 (Python/ML environments: newer einops Torch-version
 >   checks need `packaging` in minimal environments; install it or pin a
 >   contemporary einops, then run the real tensor operation).
