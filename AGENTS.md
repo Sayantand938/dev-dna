@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.43 · **Date:** 2027-01-02
+> **Version:** 2.44 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,11 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.44 — Added trap #57 (Web/packaging: PyInstaller onefile for a Python CLI +
+>   embedded JS engine + native audio libs — absolute --add-data/--paths (relative
+>   resolves against specpath), --hidden-import for function-body/sys.path imports,
+>   --collect-all for native packages, sys._MEIPASS for data files, verify with a
+>   bogus-PATH run + byte-compare; abcjs in embedded QuickJS is byte-identical to Node).
 > - 2.43 — Added traps #53-56 (Web/pedalboard+abcjs pipeline: `load_plugin` waits the full
 >   initialization_timeout for plugins with no init handshake — verify with a probe render;
 >   headless Decent Sampler preset loading needs raw_state VC2! surgery — `load_preset` takes
