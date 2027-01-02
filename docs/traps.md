@@ -19,6 +19,7 @@ here in the same format so the next project never pays twice.
   - [15. Concurrent Flutter build modes corrupt shared outputs](#15-concurrent-flutter-build-modes-corrupt-shared-outputs)
   - [22. Android target-platform leaves third-party AAR libraries from other ABIs](#22-android-target-platform-leaves-third-party-aar-libraries-from-other-abis)
   - [31. Background dev servers started with `nohup … &` die when the bash tool call ends](#31-background-dev-servers-started-with-nohup--die-when-the-bash-tool-call-ends)
+  - [32. Vite dev server serves stale transformed modules after rapid edits](#32-vite-dev-server-serves-stale-transformed-modules-after-rapid-edits)
 - [Async & Data](#async--data)
   - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
   - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
@@ -118,6 +119,24 @@ here in the same format so the next project never pays twice.
   stop with `tools.process.stop` when done. Verify with `curl` in a
   SEPARATE later call before driving a browser at it. (Found while running
   a Vite mockup dev server for the Thunder project.)
+
+### 32. Vite dev server serves stale transformed modules after rapid edits
+- **Symptom:** source edits are saved and correct on disk (`grep` confirms
+  the new code), HMR even logs "hot updated", but the browser renders the
+  OLD UI — new buttons/elements simply missing, no console errors. The
+  dev server keeps serving the previous transform of the module.
+- **Root cause:** Vite's file watcher (chokidar/inotify) can miss rapid
+  successive writes to the same file — e.g. multiple edit tool calls
+  landing within the same watch interval, or an event-queue overflow — so
+  the module-graph invalidation never fires and the transform cache stays
+  stale. The disk file and the served module diverge silently.
+- **Fix:** verify what the SERVER serves, not just the disk:
+  `curl -s http://localhost:<port>/src/<file> | grep <newMarker>` — if the
+  marker is missing while disk has it, the cache is stale. Invalidate by
+  `touch <file>` (re-triggers the watcher) or restart the dev server.
+  When making several rapid edits to one file, prefer one write over many
+  small ones. (Found while adding a header button to the Thunder mockup:
+  disk had the button, served module didn't; `touch` fixed it instantly.)
 
 ## Async & Data
 

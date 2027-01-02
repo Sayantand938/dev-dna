@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.31 · **Date:** 2027-01-02
+> **Version:** 2.32 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.32 — Added trap #32 (Vite dev server serves stale transformed modules
+>   after rapid successive edits — file watcher misses changes; verify what
+>   the server actually serves with `curl` before debugging the app, fix by
+>   `touch`ing the file or restarting the server).
 > - 2.31 — Added trap #31 (background dev servers started with `nohup … &`
 >   inside a single bash tool call are killed when the call returns — use the
 >   harness's background-process tool, e.g. `tools.process.start`, and read
