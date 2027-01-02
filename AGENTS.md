@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.40 · **Date:** 2027-01-02
+> **Version:** 2.41 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,12 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.41 — Added traps #48-51 (Web/abcjs: `getMidiFile` "encoded" returns an
+>   array for string input — normalize, never rely on href coercion; single-output
+>   `ABCJS.Editor`/`renderAbc` processes only the first tune of multi-tune ABC —
+>   `parseOnly` sees all, multi-tune needs an array of output divs; Editor listens
+>   to keyup/change not input — synthetic tests must dispatch keyup; abcjs docs
+>   moved to docs.abcjs.net with markdown sources on Codeberg).
 > - 2.40 — Added traps #46-47 (Flutter & UI: hardcoded chart-axis
 >   `reservedSize` leaves dead space or clips labels — measure the widest
 >   label with `TextPainter` including the text scaler; cards in a `Wrap`

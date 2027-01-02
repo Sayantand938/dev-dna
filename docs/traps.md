@@ -35,6 +35,10 @@ here in the same format so the next project never pays twice.
   - [27. drift `insertOnConflictUpdate` targets only the primary key — upserts on a natural unique key fail](#27-drift-insertonconflictupdate-targets-only-the-primary-key--upserts-on-a-natural-unique-key-fail)
 - [Web](#web)
   - [5. Web search inputs show two clear icons](#5-web-search-inputs-show-two-clear-icons)
+  - [48. abcjs `getMidiFile` "encoded" returns an array for string input — never rely on href coercion](#48-abcjs-getmidifile-encoded-returns-an-array-for-string-input--never-rely-on-href-coercion)
+  - [49. ABCJS.Editor and renderAbc with one output element process only the first tune of multi-tune ABC](#49-abcjseditor-and-renderabc-with-one-output-element-process-only-the-first-tune-of-multi-tune-abc)
+  - [50. ABCJS.Editor listens to keyup/change, not input — synthetic-event tests must dispatch keyup](#50-abcjseditor-listens-to-keyupchange-not-input--synthetic-event-tests-must-dispatch-keyup)
+  - [51. abcjs docs URLs from training data are dead — docs moved to docs.abcjs.net, sources on Codeberg](#51-abcjs-docs-urls-from-training-data-are-dead--docs-moved-to-docsabcjsnet-sources-on-codeberg)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
   - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
   - [28. Hot reload fails with "Member not found" on a just-added member, though the source is valid](#28-hot-reload-fails-with-member-not-found-on-a-just-added-member-though-the-source-is-valid)
@@ -334,6 +338,26 @@ here in the same format so the next project never pays twice.
     appearance: none;
   }
   ```
+
+### 48. abcjs `getMidiFile` "encoded" returns an array for string input — never rely on href coercion
+- **Symptom:** `anchor.setAttribute("href", ABCJS.synth.getMidiFile(abc, { midiOutputType: "encoded" }))` seems to work for a single tune (the download succeeds), but treating the result as a string fails (`midi.substring is not a function`), and anything that stringifies the result directly produces a broken comma-joined href as soon as the array has more than one element.
+- **Root cause:** the string-input path of `getMidiFile` routes through abcjs's `renderEngine`, which returns an ARRAY of per-tune results (v6.1.9: one element — only the first tune is processed, see trap #49). The object-input path (`getMidiFile(tuneObject)`) returns a single string. Doc examples imply a plain string, and single-element arrays survive `setAttribute` only via accidental `Array.toString()` coercion — which is why sites built on this pattern appear to work.
+- **Fix:** normalize the result before use: `var r = ABCJS.synth.getMidiFile(...); var uris = Array.isArray(r) ? r : [r];` then download each URI separately. Or pass a single parsed tune object (`renderAbc(...)[0]`, or `editor.tunes[i]`) which returns a string directly. Never rely on array-to-string coercion for hrefs. (Found while cloning notabc.app/abc-converter locally; verified against abcjs-basic v6.1.9 in headless Chromium.)
+
+### 49. ABCJS.Editor and renderAbc with one output element process only the first tune of multi-tune ABC
+- **Symptom:** pasting multiple tunes (multiple `X:` headers) into an abcjs-powered editor renders, plays and MIDI-exports only the FIRST tune — silently, no error or warning. `ABCJS.parseOnly` on the same string returns ALL tunes with correct titles, so the ABC looks valid and the parser looks broken-but-fine.
+- **Root cause:** `renderAbc`'s contract is one output element → one tune processed; multi-tune rendering requires passing an ARRAY of output elements (one div per tune). `ABCJS.Editor` takes a single `canvas_id`, so it inherits the single-tune limit. The parser sees everything; the render/export path is single-tune. (notabc.app/abc-converter has exactly this behavior.)
+- **Fix:** if multi-tune support is needed, don't use the single-canvas Editor — count tunes with `ABCJS.parseOnly(abc).length`, create one output div per tune, drive `ABCJS.renderAbc(arrayOfDivs, abc)` yourself on each change, and export MIDI per tune object. If single-tune is acceptable, document the first-tune-only limitation explicitly so users aren't silently losing tunes. (Found while cloning notabc.app locally; confirmed against the official docs at docs.abcjs.net and empirically in headless Chromium.)
+
+### 50. ABCJS.Editor listens to keyup/change, not input — synthetic-event tests must dispatch keyup
+- **Symptom:** a headless test sets `textarea.value` and dispatches `new Event('input')`, then sees NO re-render — score and warnings never update, making the live editor look completely broken even though it works fine for real users.
+- **Root cause:** abcjs's EditArea binds `keyup` (plus `change`/`focus`), not `input`. Real typing fires keyup, so the app works for humans; only synthetic-event tests are affected. (Grep the bundle's `addEventListener("...")` calls to see which events a library actually listens to.)
+- **Fix:** in synthetic tests, dispatch `new Event('keyup', { bubbles: true })` (or `change`) after setting the value, then wait a tick before asserting. When a library's live-update behavior seems dead in tests only, check its actual event bindings before suspecting your wiring. (Found while verifying a local abcjs editor clone in headless Chromium.)
+
+### 51. abcjs docs URLs from training data are dead — docs moved to docs.abcjs.net, sources on Codeberg
+- **Symptom:** following `abcjs.net/abcjs-api/*.html` links (common in older tutorials and in model memory) returns "Page not found"; the GitHub repo's `docs/*.md` files are stubs that just point to the new site.
+- **Root cause:** the documentation moved to a VuePress site at `https://docs.abcjs.net`; the markdown sources live in a separate repo, `codeberg.org/abcjs/abcjs-docs` (raw files under `docs/...`), not in the GitHub repo.
+- **Fix:** fetch current API contracts from `https://docs.abcjs.net` or raw markdown from `https://codeberg.org/abcjs/abcjs-docs/raw/branch/main/docs/<section>/<page>.md`, and verify behavior empirically against the actual bundle (headless Chromium works well for abcjs) rather than trusting remembered URLs or API shapes. (Found while researching abcjs v6.1.9's getMidiFile/renderAbc contracts.)
 
 ## Hot Reload (Flutter)
 
