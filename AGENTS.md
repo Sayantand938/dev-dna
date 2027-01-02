@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.30 · **Date:** 2027-01-02
+> **Version:** 2.31 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,10 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.31 — Added trap #31 (background dev servers started with `nohup … &`
+>   inside a single bash tool call are killed when the call returns — use the
+>   harness's background-process tool, e.g. `tools.process.start`, and read
+>   output via its cursor API).
 > - 2.30 — Amended trap #20 with the material_ui API deltas found while
 >   porting an app (fontFamily constructor-only, `Semantics(toggled:)`,
 >   widget name clashes → prefix app widgets `App*`); added trap #29

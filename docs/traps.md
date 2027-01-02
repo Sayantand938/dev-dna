@@ -18,6 +18,7 @@ here in the same format so the next project never pays twice.
   - [1. `pkill -f` matches its own command line and kills your own shell](#1-pkill--f-matches-its-own-command-line-and-kills-your-own-shell)
   - [15. Concurrent Flutter build modes corrupt shared outputs](#15-concurrent-flutter-build-modes-corrupt-shared-outputs)
   - [22. Android target-platform leaves third-party AAR libraries from other ABIs](#22-android-target-platform-leaves-third-party-aar-libraries-from-other-abis)
+  - [31. Background dev servers started with `nohup … &` die when the bash tool call ends](#31-background-dev-servers-started-with-nohup--die-when-the-bash-tool-call-ends)
 - [Async & Data](#async--data)
   - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
   - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
@@ -99,6 +100,24 @@ here in the same format so the next project never pays twice.
   APK with `zipinfo -1` and `aapt2 dump badging` (`native-code`). In the
   verified Recall build this reduced the release APK from 42.4 MB to 29.8 MB
   and left only `arm64-v8a`.
+
+### 31. Background dev servers started with `nohup … &` die when the bash tool call ends
+- **Symptom:** a dev server (Vite, `flutter run`, etc.) started with
+  `nohup <cmd> &` (or `(… &)`) inside one bash tool call appears to start
+  fine — the log shows "ready" and `curl` returns 200 — but every later
+  tool call gets `ERR_CONNECTION_REFUSED`; the process is gone. Browser
+  automation then lands on `about:blank` or an error page.
+- **Root cause:** each bash tool call runs in a fresh subprocess whose
+  process group is torn down when the call returns; `nohup`/`&` detaches
+  from the terminal but not from the harness's process-group cleanup, so
+  the backgrounded server is killed along with the call.
+- **Fix:** start long-running commands with the harness's background-process
+  tool instead — in Vibe, `tools.process.start({ command, description, cwd })`
+  via `run_typescript`, then read output with `tools.process.output`
+  (cursor-based, `waitMs` up to 30000). Keep the returned `processId`;
+  stop with `tools.process.stop` when done. Verify with `curl` in a
+  SEPARATE later call before driving a browser at it. (Found while running
+  a Vite mockup dev server for the Thunder project.)
 
 ## Async & Data
 
