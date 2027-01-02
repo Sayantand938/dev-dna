@@ -61,6 +61,10 @@ here in the same format so the next project never pays twice.
   - [36. material_ui does not export `ImageFilter` — unprefixed `dart:ui` import collides with material_ui types](#36-material_ui-does-not-export-imagefilter--unprefixed-dartui-import-collides-with-material_ui-types)
   - [37. mDNS self-filtering by source address silently breaks same-machine discovery](#37-mdns-self-filtering-by-source-address-silently-breaks-same-machine-discovery)
   - [38. mDNS A records advertising every interface address (docker bridges) make peers dial unreachable IPs](#38-mdns-a-records-advertising-every-interface-address-docker-bridges-make-peers-dial-unreachable-ips)
+- [Parsers & Pipelines](#parsers--pipelines)
+  - [39. Greedy (deterministic) generation reproduces failures identically — patch saved intermediates instead of re-running](#39-greedy-deterministic-generation-reproduces-failures-identically--patch-saved-intermediates-instead-of-re-running)
+  - [40. Identifiers emitted from external data can be invalid in the target language — sanitize at emission](#40-identifiers-emitted-from-external-data-can-be-invalid-in-the-target-language--sanitize-at-emission)
+  - [41. Parser guards that exclude valid inputs silently fall back to a default — cross-check against an independent renderer](#41-parser-guards-that-exclude-valid-inputs-silently-fall-back-to-a-default--cross-check-against-an-independent-renderer)
 
 ## Shell & Process
 
@@ -724,6 +728,23 @@ here in the same format so the next project never pays twice.
 - **Symptom:** discovery works but the discovered device's address is a 172.x docker-bridge IP (or another virtual interface) instead of the LAN address; transfers to real peers fail to connect. On a machine with docker installed, the virtual address often wins because the receiver keeps the last A record per host.
 - **Root cause:** the advertiser builds A records from `NetworkInterface.list()` output unfiltered — loopback, docker0/br-*, veth, tunnels all included. Receivers typically store one address per hostname (last write wins), so a virtual address can replace the LAN one.
 - **Fix:** advertise only LAN-reachable addresses: exclude loopback and well-known virtual interface names (lo, docker*, br-*, virbr*, veth*, cni*, flannel*, cali*, tun*, tap*, tailscale*, zt*), with a fallback to non-loopback addresses if everything looked virtual. Keep joining the multicast group on ALL interfaces (receiving is fine everywhere); filter only what you ADVERTISE. (Found in the Thunder project: probe discovered peers at 172.18.0.1 instead of 192.168.0.142.)
+
+## Parsers & Pipelines
+
+### 39. Greedy (deterministic) generation reproduces failures identically — patch saved intermediates instead of re-running
+- **Symptom:** a generation pipeline finishes decoding but a downstream deterministic stage (export, validation, notation) fails on malformed generated data. Re-running the whole job "to see if it passes this time" reproduces the byte-identical failure, hours later.
+- **Root cause:** greedy/argmax decoding has no sampling noise — same input, same weights, same output, every run. Re-running only helps when the failure source is stochastic (sampling temperature, nondeterministic kernels, race conditions).
+- **Fix:** check the decode strategy BEFORE re-running anything expensive. If deterministic, recover from the saved intermediates (events/tokens/logs the pipeline wrote): patch the minimal malformed records — with human approval when the data carries judgment (musical, legal, medical) — then re-run ONLY the deterministic export stage against the patched intermediates. Back up the originals first and record the patch next to the output. (Found in a music-transcription pipeline whose ABC export hard-failed on a duplicated beat-grid label; recovery was a one-row relabel plus re-export from the saved events file, no re-decode.)
+
+### 40. Identifiers emitted from external data can be invalid in the target language — sanitize at emission
+- **Symptom:** generated code fails to parse with a syntax error pointing at a declaration name that looks fine in the source data, e.g. `const pre-chorus1 = [` (invalid JS: hyphen reads as minus).
+- **Root cause:** names derived from external markers (section headers, comments, file names, user labels) are emitted raw into identifiers. Hyphens, spaces, and leading digits are legal in the data but illegal in the target language's identifiers.
+- **Fix:** sanitize at the single emission point: strip everything outside `[A-Za-z0-9_]`, prefix `_` when the result starts with a digit, fall back to a default name when empty — and key any numbering/counters by the SANITIZED name so two raw names that sanitize identically still get distinct declarations. Verify with the target's parser/linter and a regression diff over previously generated outputs. (Found when a `% pre-chorus` section marker reached a generated JS const name.)
+
+### 41. Parser guards that exclude valid inputs silently fall back to a default — cross-check against an independent renderer
+- **Symptom:** output is uniformly wrong by a small constant offset — every sharped note one semitone low, every date one day off — while most values verify fine and the parser reports no error.
+- **Root cause:** a conservative input guard actually excludes a whole valid class (here: minor keys whose tonic carries an accidental — `D#m`, `F#m`, `Ebm` — excluded by a `key[-2] not in 'b#'` check), and the fallback path silently returns a default (no key signature) instead of failing loudly.
+- **Fix:** make unparseable input a loud error, never a silent default; test the parser across the full valid input class (here: every standard key signature, major and minor, natural and accidental tonics); and cross-check parser output against an INDEPENDENT renderer of the same source — a uniform-offset diff pattern is the tell. (Found when a `K:D#m` song verified 37/514 notes with every mismatch exactly −1 semitone; the independent renderer, abc2midi, had the key right all along.)
 
 ---
 
