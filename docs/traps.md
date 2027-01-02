@@ -66,6 +66,9 @@ here in the same format so the next project never pays twice.
   - [39. Greedy (deterministic) generation reproduces failures identically — patch saved intermediates instead of re-running](#39-greedy-deterministic-generation-reproduces-failures-identically--patch-saved-intermediates-instead-of-re-running)
   - [40. Identifiers emitted from external data can be invalid in the target language — sanitize at emission](#40-identifiers-emitted-from-external-data-can-be-invalid-in-the-target-language--sanitize-at-emission)
   - [41. Parser guards that exclude valid inputs silently fall back to a default — cross-check against an independent renderer](#41-parser-guards-that-exclude-valid-inputs-silently-fall-back-to-a-default--cross-check-against-an-independent-renderer)
+- [Python & ML Environments](#python--ml-environments)
+  - [43. CPU Torch with CUDA Torchvision fails with a misleading circular import](#43-cpu-torch-with-cuda-torchvision-fails-with-a-misleading-circular-import)
+  - [44. Latest PyArrow can require a newer NumPy than the pinned ML stack](#44-latest-pyarrow-can-require-a-newer-numpy-than-the-pinned-ml-stack)
 
 ## Shell & Process
 
@@ -751,6 +754,18 @@ here in the same format so the next project never pays twice.
 - **Symptom:** some Text widgets render with a yellow DOUBLE underline (and possibly wrong font family / weight), while identical Text elsewhere in the app looks correct. Classic case: text inside a custom dialog/showDialog content built from plain Containers, while Scaffold-wrapped screens look fine. Easy to misdiagnose as a screenshot-tool artifact or a theme bug — verify with a raw compositor capture (grim), not a screenshot tool.
 - **Root cause:** `MaterialApp` passes `_errorTextStyle` (src/app.dart: `decoration: TextDecoration.underline`, `decorationColor: Color(0xFFFFFF00)`, `decorationStyle: TextDecorationStyle.double`, `fontFamily: 'monospace'`, `fontWeight: w900`) as the ROOT `DefaultTextStyle` — a deliberate "you forgot a Material" signal. `Material` widgets replace it with the themed style (`AnimatedDefaultTextStyle(theme.textTheme.bodyMedium)`), and `Scaffold` wraps its body in `Material`, so screen text is safe. But `TextStyle` inheritance is per-field: an explicit `TextStyle(fontSize: 18, color: ...)` overrides size/color yet still INHERITS `decoration`, `decorationColor`, `fontFamily` and `fontWeight` from the fallback — so the text looks almost right (correct size/color) except for the yellow double underline, wrong font and wrong weight.
 - **Fix:** wrap the offending subtree in `Material(type: MaterialType.transparency)` — it supplies the themed DefaultTextStyle without painting a background, so custom Container decorations are untouched. Audit other overlay surfaces too: SnackBar wraps itself in Material (safe), Tooltip sets its own DefaultTextStyle (safe), but any custom showDialog/showModalBottomSheet content built from plain Containers needs the wrapper. (Found in the Thunder project's receive dialog; confirmed by zooming a raw grim capture — the double-line style is the fingerprint.)
+
+## Python & ML Environments
+
+### 43. CPU Torch with CUDA Torchvision fails with a misleading circular import
+- **Symptom:** importing a package that depends on Torchvision fails with `AttributeError: partially initialized module 'torchvision' has no attribute 'extension' (most likely due to a circular import)`, even though there is no circular import in the project. Torch reports a `+cpu` build while Torchvision was installed separately from the default package index.
+- **Root cause:** the default Linux Torchvision wheel can be linked against CUDA and Torch libraries that are absent from a CPU-only Torch installation. The extension fails during initialization, and the resulting partial module surfaces as a misleading circular-import error. `ldd` on `torchvision/_C.so` shows missing `libtorch_*`, `libc10*` or CUDA libraries.
+- **Fix:** install matching Torch, Torchvision and Torchaudio versions from the SAME compute index. For CPU only, use `--index-url https://download.pytorch.org/whl/cpu` and reinstall the mismatched package, for example `uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu --reinstall-package torchvision torchvision==0.21.0` for Torch 2.6. Verify both version strings and import the actual dependent framework; a successful package installation alone is not a runtime check.
+
+### 44. Latest PyArrow can require a newer NumPy than the pinned ML stack
+- **Symptom:** after an otherwise successful dependency installation, `import datasets` fails with `ImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4`. The resolver installed the newest PyArrow alongside an explicitly pinned older NumPy without catching the binary runtime requirement.
+- **Root cause:** package metadata and resolver constraints do not fully describe every native runtime compatibility requirement. New native packages may drop support for older NumPy versions while older ML stacks still pin NumPy 1.x.
+- **Fix:** choose ONE compatible numerical stack deliberately. Either upgrade NumPy and verify every dependent package, or pin contemporary transitive versions—for example `pyarrow==19.0.1 numpy==1.26.4` for an older Torch 2.6 stack. Then run import smoke tests for the real entry points (`datasets`, `lightning`, the audio libraries and the model code), not merely `pip check`.
 
 ---
 
