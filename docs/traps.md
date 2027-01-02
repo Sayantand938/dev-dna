@@ -58,6 +58,7 @@ here in the same format so the next project never pays twice.
   - [33. flutter_rust_bridge codegen/runtime version mismatch crashes the app at startup](#33-flutter_rust_bridge-codegenruntime-version-mismatch-crashes-the-app-at-startup)
   - [34. Riverpod: reading `state` inside `Notifier.build()` throws "uninitialized provider"](#34-riverpod-reading-state-inside-notifierbuild-throws-uninitialized-provider)
   - [35. Flutter Linux app SIGSEGVs when a native library throws — Flutter's bundled unwinder wins symbol interposition](#35-flutter-linux-app-sigsegvs-when-a-native-library-throws-flutters-bundled-unwinder-wins-symbol-interposition)
+  - [36. material_ui does not export `ImageFilter` — unprefixed `dart:ui` import collides with material_ui types](#36-material_ui-does-not-export-imagefilter--unprefixed-dartui-import-collides-with-material_ui-types)
 
 ## Shell & Process
 
@@ -706,6 +707,11 @@ here in the same format so the next project never pays twice.
   upgrade to Flutter ≥3.52. (Found with media_kit/just_audio_media_kit on
   Flutter 3.50.3 — the native error that triggered the Lua throw was
   benign; the unwinder was the killer.)
+
+### 36. material_ui does not export `ImageFilter` — unprefixed `dart:ui` import collides with material_ui types
+- **Symptom:** in a material_ui app, `BackdropFilter(filter: ImageFilter.blur(...))` fails to analyze — `ImageFilter` is undefined. The obvious fix, `import 'dart:ui';`, then produces a wall of ambiguous-export errors (`TextStyle`, `Size`, `Offset`, `Radius`, ... are exported by both dart:ui and material_ui).
+- **Root cause:** material_ui re-exports `package:flutter/widgets.dart` plus its own reimplementation of the material library, but NOT all of `dart:ui` — `ImageFilter` (and friends like `Gradient` transforms) stay behind. dart:ui itself defines `TextStyle`/`Size`/`Offset` etc., which collide with material_ui's own versions when imported unprefixed.
+- **Fix:** import prefixed — `import 'dart:ui' as ui;` — and write `ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4)`. The prefix sidesteps every ambiguity. (Found porting a mockup dialog backdrop blur to Flutter 3.50.3 + material_ui; FLUTTER_GUIDE-style mapping docs should note it.)
 
 ---
 
