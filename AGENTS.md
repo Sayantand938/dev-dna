@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.41 · **Date:** 2027-01-02
+> **Version:** 2.42 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,11 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.42 — Added trap #52 (Web/verification: round-trip checkers compare the
+>   artifact against the same converter that produced it, and stubs stand in for
+>   real library APIs, so green ≠ correct — hand-check a source↔artifact
+>   alignment report and exercise the real implementation; e.g. `.voicing()`
+>   comes from `@strudel/tonal`, not `@strudel/core`).
 > - 2.41 — Added traps #48-51 (Web/abcjs: `getMidiFile` "encoded" returns an
 >   array for string input — normalize, never rely on href coercion; single-output
 >   `ABCJS.Editor`/`renderAbc` processes only the first tune of multi-tune ABC —
