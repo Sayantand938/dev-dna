@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.32 · **Date:** 2027-01-02
+> **Version:** 2.33 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,13 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.33 — Added traps #33-35 (flutter_rust_bridge codegen/runtime version
+>   mismatch — pin the runtime via dependency_overrides; Riverpod reading
+>   `state` inside `Notifier.build()` — use a static const default, verify
+>   via the run gate; Flutter Linux SIGSEGV when a native lib throws —
+>   Flutter's bundled unwinder wins symbol interposition, link system
+>   libgcc_s FIRST in runner CMakeLists, verify DT_NEEDED order with
+>   readelf; upstream fix in Flutter 3.52).
 > - 2.32 — Added trap #32 (Vite dev server serves stale transformed modules
 >   after rapid successive edits — file watcher misses changes; verify what
 >   the server actually serves with `curl` before debugging the app, fix by

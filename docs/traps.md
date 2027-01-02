@@ -53,6 +53,11 @@ here in the same format so the next project never pays twice.
   - [22. Hyprland 0.57 `hyprctl dispatch exec` breaks on commands with spaces (Lua parsing)](#22-hyprland-057-hyprctl-dispatch-exec-breaks-on-commands-with-spaces-lua-parsing)
   - [24. CSS gradient angle ported as corner alignments renders wrong on non-square boxes](#24-css-gradient-angle-ported-as-corner-alignments-renders-wrong-on-non-square-boxes)
   - [25. Mockup→Flutter token port drifts silently from the source tokens file](#25-mockupflutter-token-port-drifts-silently-from-the-source-tokens-file)
+  - [29. Browser automation against a Flutter web build sees a blank page, dead clicks, or unreachable text fields](#29-browser-automation-against-a-flutter-web-build-sees-a-blank-page-dead-clicks-or-unreachable-text-fields)
+  - [30. Widget tests: enterText-then-tap in one frame taps the stale render; pending timers fail teardown](#30-widget-tests-entertext-then-tap-in-one-frame-taps-the-stale-render-pending-timers-fail-teardown)
+  - [33. flutter_rust_bridge codegen/runtime version mismatch crashes the app at startup](#33-flutter_rust_bridge-codegenruntime-version-mismatch-crashes-the-app-at-startup)
+  - [34. Riverpod: reading `state` inside `Notifier.build()` throws "uninitialized provider"](#34-riverpod-reading-state-inside-notifierbuild-throws-uninitialized-provider)
+  - [35. Flutter Linux app SIGSEGVs when a native library throws — Flutter's bundled unwinder wins symbol interposition](#35-flutter-linux-app-sigsegvs-when-a-native-library-throws-flutters-bundled-unwinder-wins-symbol-interposition)
 
 ## Shell & Process
 
@@ -643,6 +648,64 @@ here in the same format so the next project never pays twice.
 - **Fix:** `pumpAndSettle()` (or `pump()`) between `enterText` and `tap`.
   After actions that start timers, `await tester.pump(Duration(milliseconds: 2000))`
   to flush them before the test ends.
+
+### 33. flutter_rust_bridge codegen/runtime version mismatch crashes the app at startup
+- **Symptom:** the app crashes immediately at startup with
+  `Bad state: <package>'s codegen version (X) should be the same as runtime
+  version (Y)` — e.g. metadata_god codegen 2.11.1 vs runtime 2.13.0.
+  `flutter pub get` resolved a NEWER flutter_rust_bridge than the package
+  was generated with.
+- **Root cause:** the package's pubspec declares the runtime dependency with
+  a caret range (`^2.11.1`) while its generated code is pinned to exactly
+  2.11.1; pub picks the newest matching version and the bridge refuses
+  mismatched codegen/runtime at initialize.
+- **Fix:** pin the runtime to the codegen version in the APP's pubspec:
+  `dependency_overrides: flutter_rust_bridge: 2.11.1` (the codegen version
+  is in the error message or the package's generated files). Re-run
+  `flutter pub get` and verify the app starts. (Found with metadata_god
+  1.1.0.)
+
+### 34. Riverpod: reading `state` inside `Notifier.build()` throws "uninitialized provider"
+- **Symptom:** `Bad state: Tried to read the state of an uninitialized
+  provider` when a notifier first builds — looks like a circular
+  dependency but isn't. Widget tests using fake notifiers that override
+  `build()` never catch it.
+- **Root cause:** the notifier's state does not exist until `build()`
+  returns, so reading `state` inside `build()` is always invalid, not just
+  in circular cases.
+- **Fix:** never read `state` in `build()` — use a static const default
+  (e.g. `PlaybackState.initialVolume`) or a constructor parameter instead.
+  Verify via the run gate (real app launch), not only widget tests with
+  fakes.
+
+### 35. Flutter Linux app SIGSEGVs when a native library throws — Flutter's bundled unwinder wins symbol interposition
+- **Symptom:** the release app segfaults (exit -11) during playback or
+  interaction. The coredump backtrace shows the crash INSIDE a foreign
+  library (e.g. libluajit) with `_Unwind_RaiseException` from
+  `libflutter_linux_gtk.so` in the stack, and a benign-looking native
+  error (e.g. mpv `lavf: Failed to create file cache`) immediately
+  precedes the crash. Minimal repro: a program calling `lua_pcall` on
+  erroring Lua code survives normally but SIGSEGVs with
+  `LD_PRELOAD=.../libflutter_linux_gtk.so`, and survives again when
+  `libgcc_s.so.1` is preloaded FIRST.
+- **Root cause:** Flutter ≤3.51 statically bundles an incomplete libgcc
+  unwinder into libflutter_linux_gtk.so and EXPORTS
+  `_Unwind_RaiseException`. Because libflutter appears early in the
+  executable's DT_NEEDED, its unwinder wins symbol interposition
+  process-wide; when a foreign library (e.g. libmpv's embedded LuaJIT via
+  media_kit) throws an exception that must unwind through its own frames,
+  Flutter's unwinder crashes inside it. Upstream fix landed in Flutter
+  3.52 (flutter/flutter#196402).
+- **Fix:** link the system libgcc_s FIRST in `linux/runner/CMakeLists.txt`,
+  before the flutter link:
+  `target_link_libraries(${BINARY_NAME} PRIVATE "-Wl,--no-as-needed" gcc_s)`.
+  Verify: `readelf -d bundle/<app> | grep NEEDED` lists `libgcc_s.so.1`
+  BEFORE `libflutter_linux_gtk.so`. Diagnose with `coredumpctl info <pid>`
+  + gdb (debuginfod) backtrace, and confirm the mechanism with an
+  LD_PRELOAD minimal repro before engineering the fix. Alternative:
+  upgrade to Flutter ≥3.52. (Found with media_kit/just_audio_media_kit on
+  Flutter 3.50.3 — the native error that triggered the Lua throw was
+  benign; the unwinder was the killer.)
 
 ---
 
