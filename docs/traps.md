@@ -69,6 +69,7 @@ here in the same format so the next project never pays twice.
 - [Python & ML Environments](#python--ml-environments)
   - [43. CPU Torch with CUDA Torchvision fails with a misleading circular import](#43-cpu-torch-with-cuda-torchvision-fails-with-a-misleading-circular-import)
   - [44. Latest PyArrow can require a newer NumPy than the pinned ML stack](#44-latest-pyarrow-can-require-a-newer-numpy-than-the-pinned-ml-stack)
+  - [45. Latest einops can break older Torch when packaging is missing](#45-latest-einops-can-break-older-torch-when-packaging-is-missing)
 
 ## Shell & Process
 
@@ -766,6 +767,11 @@ here in the same format so the next project never pays twice.
 - **Symptom:** after an otherwise successful dependency installation, `import datasets` fails with `ImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4`. The resolver installed the newest PyArrow alongside an explicitly pinned older NumPy without catching the binary runtime requirement.
 - **Root cause:** package metadata and resolver constraints do not fully describe every native runtime compatibility requirement. New native packages may drop support for older NumPy versions while older ML stacks still pin NumPy 1.x.
 - **Fix:** choose ONE compatible numerical stack deliberately. Either upgrade NumPy and verify every dependent package, or pin contemporary transitive versions—for example `pyarrow==19.0.1 numpy==1.26.4` for an older Torch 2.6 stack. Then run import smoke tests for the real entry points (`datasets`, `lightning`, the audio libraries and the model code), not merely `pip check`.
+
+### 45. Latest einops can break older Torch when packaging is missing
+- **Symptom:** a model fails inside `einops._torch_specific` with `ModuleNotFoundError: No module named 'packaging'`, sometimes followed by a fallback error for `pkg_resources`. The traceback points into a Torch version comparison rather than the model's own code.
+- **Root cause:** newer einops releases compare `torch.__version__` with strings such as `"2.8"`. Torch's lazy `TorchVersion` comparison imports `packaging.version`; minimal or manually assembled ML environments may not include `packaging`, and the fallback `pkg_resources` path may also be absent.
+- **Fix:** install `packaging` (plus `setuptools` when the older stack needs `pkg_resources`), or pin an einops version contemporary with the rest of the environment. Then execute the real operation—for example a small `einops.rearrange` on a Torch tensor and the model's entry point—rather than treating a successful package import as proof.
 
 ---
 

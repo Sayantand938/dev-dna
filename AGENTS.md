@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.38 · **Date:** 2027-01-02
+> **Version:** 2.39 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,9 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.39 — Added trap #45 (Python/ML environments: newer einops Torch-version
+>   checks need `packaging` in minimal environments; install it or pin a
+>   contemporary einops, then run the real tensor operation).
 > - 2.38 — Added traps #43-44 (Python/ML environments: pair CPU Torch with
 >   CPU Torchvision from the same index; pin transitive packages such as
 >   PyArrow to versions compatible with the pinned NumPy, then run import
