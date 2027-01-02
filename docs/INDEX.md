@@ -13,7 +13,7 @@
 | [data-layer.md](data-layer.md) | Simpler data-layer pattern for single-package apps (no engine split) | The app doesn't justify the monorepo |
 | [device-automation.md](device-automation.md) | Driving a running Flutter app on a real Android device from an agent session (Marionette MCP lanes) | You need to see, tap, type into, or screenshot the running app |
 | [mockup-workflow.md](mockup-workflow.md) | Mockup-first design workflow: Vite+React+Tailwind mockup → design-tokens.json + agent-readable docs → Flutter generation | Starting a new app or major feature with custom UI — design in a web mockup first, then generate Flutter from the frozen spec |
-| [traps.md](traps.md) | 11 documented traps — symptom → root cause → fix (shell, async, data, web, hot reload, Flutter UI, desktop) | Debugging anything silent, bizarre, or "it worked before" |
+| [traps.md](traps.md) | 59 documented traps — symptom → root cause → fix (shell, async, data, web, hot reload, Flutter UI, desktop) | Debugging anything silent, bizarre, or "it worked before" |
 
 ---
 

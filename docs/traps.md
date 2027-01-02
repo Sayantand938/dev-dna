@@ -20,6 +20,7 @@ here in the same format so the next project never pays twice.
   - [22. Android target-platform leaves third-party AAR libraries from other ABIs](#22-android-target-platform-leaves-third-party-aar-libraries-from-other-abis)
   - [31. Background dev servers started with `nohup … &` die when the bash tool call ends](#31-background-dev-servers-started-with-nohup--die-when-the-bash-tool-call-ends)
   - [32. Vite dev server serves stale transformed modules after rapid edits](#32-vite-dev-server-serves-stale-transformed-modules-after-rapid-edits)
+  - [59. Renaming or deleting the session's working directory breaks every shell tool](#59-renaming-or-deleting-the-sessions-working-directory-breaks-every-shell-tool-errno-2-before-the-command-runs)
 - [Async & Data](#async--data)
   - [2. Fire-and-forget async mutations race with their inverses (undo/restore)](#2-fire-and-forget-async-mutations-race-with-their-inverses-undorestore)
   - [3. Full-replace updates wipe data managed outside the editor](#3-full-replace-updates-wipe-data-managed-outside-the-editor)
@@ -167,6 +168,11 @@ here in the same format so the next project never pays twice.
   When making several rapid edits to one file, prefer one write over many
   small ones. (Found while adding a header button to the Thunder mockup:
   disk had the button, served module didn't; `touch` fixed it instantly.)
+
+### 59. Renaming or deleting the session's working directory breaks every shell tool (Errno 2 before the command runs)
+- **Symptom:** after `mv <cwd> <new-name>` (or deleting the cwd), EVERY subsequent shell tool call — the `bash` tool, and `run_typescript` sandboxes invoking `tools.file_system.bash` — fails instantly with `[Errno 2] No such file or directory: '<old cwd>'`. Even commands that begin with `cd /valid/path` never execute; the error names the old path, not the command.
+- **Root cause:** the agent harness resolves and validates the session working directory BEFORE executing each command and caches it for the session. Renaming or removing that directory poisons every later call — the failure is pre-exec, so no command text can work around it.
+- **Fix:** never `mv`/`rmdir` the session's cwd. Do the rename in a call whose cwd is still intact (e.g. `cd /home/user/Coding && mv old new`), and immediately leave a symlink at the old path (`ln -s new old`) so the cached cwd keeps resolving. If it already broke: recreate the old path with a file-WRITE tool (write tools don't resolve the shell cwd), then replace it with a symlink to the new directory — all shell tools work again after that. (Found when renaming `test-blood` → `blood-recall` mid-session in Vibe: four failed calls before recovery.)
 
 ## Async & Data
 

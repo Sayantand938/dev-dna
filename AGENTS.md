@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.46 · **Date:** 2027-01-02
+> **Version:** 2.47 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,7 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.47 — Added trap #59 (Shell & Process: renaming/deleting the session cwd breaks every shell tool with Errno 2 pre-exec — never mv the session cwd; leave a symlink at the old path) and rules 1.8–1.9 (enumerate the tree before concluding a feature is absent — summary tables lag the tree; primary sources first for niche tech — hosted web search returns adjacent-popular results).
 > - 2.46 — Amended trap #58 with a second verified mechanism: ink features (incl. `Ink` decoration shadows) are clipped to the Material's bounds (`_RenderInkFeatures.paint` clipRect), so an in-Ink shadow with an opaque fill disappears entirely — the shadow must live on a plain Container outside the Material.
 > - 2.45 — Added trap #58 (Flutter & UI: hard offset shadow behind a translucent card shows through the whole card — paint the shadow on a container behind an opaque backing; verify with an on-device screenshot, widget tests can't see compositing).
 > - 2.44 — Added trap #57 (Web/packaging: PyInstaller onefile for a Python CLI +
@@ -245,6 +246,8 @@
   - [1.6 Prove it worked](#16-prove-it-worked)
   - [1.6b Use library internals for optimization — don't reimplement](#16b-use-library-internals-for-optimization--dont-reimplement)
   - [1.7 Honest communication](#17-honest-communication)
+  - [1.8 Enumerate before you conclude](#18-enumerate-before-you-conclude)
+  - [1.9 Primary sources first for niche tech](#19-primary-sources-first-for-niche-tech)
 - [2. Flutter guardrails](#2-flutter-guardrails)
   - [2.1 Navigation](#21-navigation)
   - [2.2 Platform channels & native code](#22-platform-channels--native-code)
@@ -348,6 +351,23 @@ retrievability — not a re-derived forgetting curve formula.
 - Give opinions when asked — including "this is a hacky patch."
 - Ask before destructive actions (deleting data, force-pushes) or changes to
   shared/production systems.
+
+### 1.8 Enumerate before you conclude
+- Before claiming a feature, file, or capability does NOT exist in a repo or
+  product, enumerate the actual tree (one listing or API call) and grep for
+  keywords. Never conclude from a single README's summary table — summary
+  tables lag the tree. (Found when `pkg/ui/README.md` listed desktop-only
+  platforms while `pkg/ui/android/`, `pkg/ui/ios/` and `pkg/ui/web/` backends
+  existed one level deeper.)
+
+### 1.9 Primary sources first for niche tech
+- Hosted web search is weak for long-tail/niche topics — it returns
+  adjacent-popular results (esolangs, Wikipedia) instead of the actual
+  project. Go to primary sources directly: the official repo's raw files,
+  release/tag APIs, and `/llms.txt`.
+- For an unknown site, try `/llms.txt` or the raw README before fetching full
+  HTML; pipe large fetches through `head`/`grep` instead of pulling whole
+  pages into context.
 
 ---
 
