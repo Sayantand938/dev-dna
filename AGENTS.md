@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.44 · **Date:** 2027-01-02
+> **Version:** 2.45 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,7 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.45 — Added trap #58 (Flutter & UI: hard offset shadow behind a translucent card shows through the whole card — paint the shadow on a container behind an opaque backing; verify with an on-device screenshot, widget tests can't see compositing).
 > - 2.44 — Added trap #57 (Web/packaging: PyInstaller onefile for a Python CLI +
 >   embedded JS engine + native audio libs — absolute --add-data/--paths (relative
 >   resolves against specpath), --hidden-import for function-body/sys.path imports,
