@@ -1,6 +1,6 @@
 # AI Agent Guardrails — Software Engineering Rules
 
-> **Version:** 2.42 · **Date:** 2027-01-02
+> **Version:** 2.43 · **Date:** 2027-01-02
 > **Purpose:** Binding guardrails for AI coding agents working on this user's
 > projects. Point agents at this file (or its hosted URL) at session start.
 > If a project's own `AGENTS.md` conflicts with this document, the project
@@ -13,6 +13,12 @@
 > holds war stories. Update a rule at its home; never copy it elsewhere.
 >
 > **Changelog:**
+> - 2.43 — Added traps #53-56 (Web/pedalboard+abcjs pipeline: `load_plugin` waits the full
+>   initialization_timeout for plugins with no init handshake — verify with a probe render;
+>   headless Decent Sampler preset loading needs raw_state VC2! surgery — `load_preset` takes
+>   only .vstpreset, set `_samplePath` for relative sample paths; DS applies raw_state on a
+>   background thread — poll + probe or get silence; abcjs runs headless in Node via parseOnly
+>   + getMidiFile(tuneObject), one .mid per tune, no DOM needed).
 > - 2.42 — Added trap #52 (Web/verification: round-trip checkers compare the
 >   artifact against the same converter that produced it, and stubs stand in for
 >   real library APIs, so green ≠ correct — hand-check a source↔artifact

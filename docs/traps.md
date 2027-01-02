@@ -39,6 +39,10 @@ here in the same format so the next project never pays twice.
   - [49. ABCJS.Editor and renderAbc with one output element process only the first tune of multi-tune ABC](#49-abcjseditor-and-renderabc-with-one-output-element-process-only-the-first-tune-of-multi-tune-abc)
   - [50. ABCJS.Editor listens to keyup/change, not input — synthetic-event tests must dispatch keyup](#50-abcjseditor-listens-to-keyupchange-not-input--synthetic-event-tests-must-dispatch-keyup)
   - [51. abcjs docs URLs from training data are dead — docs moved to docs.abcjs.net, sources on Codeberg](#51-abcjs-docs-urls-from-training-data-are-dead--docs-moved-to-docsabcjsnet-sources-on-codeberg)
+  - [53. pedalboard `load_plugin` waits the full initialization_timeout — verify readiness with a probe render](#53-pedalboard-load_plugin-waits-the-full-initialization_timeout--verify-readiness-with-a-probe-render)
+  - [54. Headless Decent Sampler preset loading needs `raw_state` surgery — `load_preset` only takes .vstpreset](#54-headless-decent-sampler-preset-loading-needs-raw_state-surgery--load_preset-only-takes-vstpreset)
+  - [55. Decent Sampler applies `raw_state` on a background thread — rendering too early returns silence](#55-decent-sampler-applies-raw_state-on-a-background-thread--rendering-too-early-returns-silence)
+  - [56. abcjs runs headless in Node — `parseOnly` + `getMidiFile(tuneObject)` needs no DOM](#56-abcjs-runs-headless-in-node--parseonly--getmidifiletuneobject-needs-no-dom)
 - [52. Self-referential verification: round-trip checkers and stubs pass while the real target rejects the output](#52-self-referential-verification-round-trip-checkers-and-stubs-pass-while-the-real-target-rejects-the-output)
 - [Hot Reload (Flutter)](#hot-reload-flutter)
   - [6. Hot reload delivers stale code, stale state, or nothing at all](#6-hot-reload-delivers-stale-code-stale-state-or-nothing-at-all)
@@ -359,6 +363,26 @@ here in the same format so the next project never pays twice.
 - **Symptom:** following `abcjs.net/abcjs-api/*.html` links (common in older tutorials and in model memory) returns "Page not found"; the GitHub repo's `docs/*.md` files are stubs that just point to the new site.
 - **Root cause:** the documentation moved to a VuePress site at `https://docs.abcjs.net`; the markdown sources live in a separate repo, `codeberg.org/abcjs/abcjs-docs` (raw files under `docs/...`), not in the GitHub repo.
 - **Fix:** fetch current API contracts from `https://docs.abcjs.net` or raw markdown from `https://codeberg.org/abcjs/abcjs-docs/raw/branch/main/docs/<section>/<page>.md`, and verify behavior empirically against the actual bundle (headless Chromium works well for abcjs) rather than trusting remembered URLs or API shapes. (Found while researching abcjs v6.1.9's getMidiFile/renderAbc contracts.)
+
+### 53. pedalboard `load_plugin` waits the full initialization_timeout — verify readiness with a probe render
+- **Symptom:** `pedalboard.load_plugin(path, initialization_timeout=N)` takes exactly N seconds (60.2s for N=60, 120.1s for N=120, 10.1s for N=10) and then returns a plugin object anyway. Assuming "load took long = plugin is initializing" or "load returned = plugin is ready" both mislead.
+- **Root cause:** some VST3s (Decent Sampler 1.48.0 on Linux observed) never complete the initialization handshake pedalboard waits for, so pedalboard waits out the entire timeout and then proceeds regardless. The returned plugin may or may not be ready.
+- **Fix:** pass a small `initialization_timeout` (e.g. 10s) so a dead handshake doesn't stall the script, and verify actual readiness empirically: render a short probe (one note_on/note_off) and check the output is non-silent, retrying for a few seconds. (Found while hosting DecentSampler.vst3 headless on Arch Linux with pedalboard 0.9.26.)
+
+### 54. Headless Decent Sampler preset loading needs `raw_state` surgery — `load_preset` only takes .vstpreset
+- **Symptom:** `plugin.load_preset("library.dspreset")` fails with "Plugin failed to load data from preset file"; the plugin renders silence because no instrument is loaded. There is no documented API to load a `.dspreset` into a headless-hosted Decent Sampler.
+- **Root cause:** `load_preset` accepts only VST3 `.vstpreset` files. Decent Sampler stores its preset as XML inside a JUCE `VC2!` blob (uint32 size + XML) nested in the VST3 state: outer `<VST3PluginState><IComponent>` holds a JUCE-base64 (custom alphabet, `size.data` format) of an inner `VC2!` blob containing the `<DecentSampler>` preset XML. The dspreset's `<groups>` (or full body) must be injected into that inner XML and re-packed; relative sample paths resolve against the root `_samplePath` attribute, which must be set to the library directory.
+- **Fix:** use the reference implementation in UPLUSX/ai-bgm (`scripts/ds_state.py` + `ds_build.py`, MIT): read `plugin.raw_state` as the template, `build_full_state(template, dspreset_text, sample_dir, name)`, assign back to `plugin.raw_state`. Verify the inner XML then contains `<sample` and that a probe render is non-silent. (Found while loading a Steinway .dspreset into DecentSampler.vst3 via pedalboard on Linux; working render confirmed.)
+
+### 55. Decent Sampler applies `raw_state` on a background thread — rendering too early returns silence
+- **Symptom:** after setting `plugin.raw_state` to a valid preset state, the first render calls return all-zero audio; nothing indicates why.
+- **Root cause:** Decent Sampler applies the new state asynchronously (background thread, ~0.2-0.7s, longer for big sample libraries) and re-serializes its state when done; a render that starts before application completes plays the old (empty) preset.
+- **Fix:** after setting `raw_state`, poll `plugin.raw_state` until the re-serialized inner XML contains `<sample`, then probe-render (one note) in a retry loop until the output is non-silent before doing the real render. (Found while rendering headless Decent Sampler via pedalboard; matches the wait_for_state pattern in UPLUSX/ai-bgm.)
+
+### 56. abcjs runs headless in Node — `parseOnly` + `getMidiFile(tuneObject)` needs no DOM
+- **Symptom:** assuming abcjs (a browser-oriented library) cannot generate MIDI outside a browser, or that `getMidiFile` needs a DOM because its string path routes through `renderEngine`.
+- **Root cause:** the object-input path of `ABCJS.synth.getMidiFile(tuneObject, { midiOutputType: "binary" })` goes straight to the MIDI generator with no DOM access. `ABCJS.parseOnly(abc)` parses without a DOM too. The string-input path also works in Node but returns an Array and processes only the first tune (see traps #48-49).
+- **Fix:** in Node, do `ABCJS.parseOnly(abc).forEach(t => fs.writeFileSync(name, Buffer.from(ABCJS.synth.getMidiFile(t, { midiOutputType: "binary" }))))` — one valid `.mid` (starts with `MThd`) per tune, multi-tune included, verified with abcjs 6.7.3 on Node 26 and read back correctly with Python mido. (Found while building an ABC→MIDI→sampler pipeline.)
 
 ### 52. Self-referential verification: round-trip checkers and stubs pass while the real target rejects the output
 - **Symptom:** a converter plus its checker reports all-green (ABC→Strudel conversion: "lead 353 of 353 OK, inst 317 of 317 OK"), yet the generated code fails in the real target: `chord(...).anchor(...).voicing is not a function` against the real `@strudel/core`, and every chord symbol and sharp note name in the output was never actually parsed by a real implementation.
